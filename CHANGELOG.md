@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — Finish conversions on btrfs hosts (draft; the owner sets the version)
+
+### Fixed
+
+- Attachments converted on a Linux host whose data folder is on btrfs (kernel 6.5 and later) now reach the derivative cache. The converter's outputs were listed through a folder handle opened before the job wrote them, and btrfs lists only entries that existed when a folder was opened until the handle is rewound, so nothing was moved, the item was marked ready with no pages, and every page request requeued it. Postern now rewinds held folders before listing them, including staging cleanup.
+- An item is no longer marked ready unless its cache folder holds exactly the files its manifest promises (every page and the thumbnail, or the video). Anything else is a converter fault: it leaves no partial derivative and is retried like other host faults.
+
+### Upgrade
+
+- Restart the API to apply. Items stuck in a ready-and-requeued loop convert again on their next retry. The database, Python dependencies and native wheel version are unchanged.
+
 ## 0.31.0 — Read protected content in private Posterns (2026-11-19)
 
 ### Added

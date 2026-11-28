@@ -454,6 +454,98 @@ def test_converter_output_is_renamed_into_the_cache_never_copied(config, monkeyp
     assert not destination.exists()
 
 
+def listed_as_btrfs(monkeypatch):
+    """Make os.scandir on a descriptor list the way btrfs does on Linux 6.5 and later.
+
+    btrfs fixes a folder's listing when the folder is opened and refreshes it only when the descriptor is rewound;
+    CPython's scandir iterator rewinds the shared offset when it closes. So a descriptor opened before its folder
+    was filled lists nothing until lseek(fd, 0, SEEK_SET) or a finished scandir, as seen on a real host."""
+    real_open, real_lseek, real_scandir = os.open, os.lseek, os.scandir
+    seen = {}
+    def snapshot(fd):
+        with real_scandir(fd) as entries:
+            seen[fd] = {entry.name for entry in entries}
+    def opened(path, flags, *args, **kwargs):
+        fd = real_open(path, flags, *args, **kwargs)
+        seen.pop(fd, None)
+        if flags & os.O_DIRECTORY:
+            snapshot(fd)
+        return fd
+    def lseek(fd, position, how):
+        result = real_lseek(fd, position, how)
+        if fd in seen and position == 0 and how == os.SEEK_SET:
+            snapshot(fd)
+        return result
+    class Listing:
+        def __init__(self, fd):
+            self.fd, self.entries = fd, real_scandir(fd)
+        def __enter__(self):
+            return self
+        def __exit__(self, *exc):
+            self.close()
+        def __iter__(self):
+            return (entry for entry in self.entries if entry.name in seen[self.fd])
+        def close(self):
+            self.entries.close()
+            snapshot(self.fd)  # the iterator's own rewind on close
+    def scandir(path='.'):
+        return Listing(path) if isinstance(path, int) and path in seen else real_scandir(path)
+    monkeypatch.setattr(derive.os, 'open', opened)
+    monkeypatch.setattr(derive.os, 'lseek', lseek)
+    monkeypatch.setattr(derive.os, 'scandir', scandir)
+
+
+def finished_job(files):
+    """A stand-in converter that writes these files into its job folder and exits 0."""
+    def convert(*args, cwd, **kwargs):
+        for name, data in files.items():
+            (Path(cwd) / name).write_bytes(data)
+        class Finished:
+            returncode = 0
+            def communicate(self, **kwargs):
+                return b'', b''
+        return Finished()
+    return convert
+
+
+# Value: protects=a conversion on btrfs (Linux 6.5 and later) moves its outputs into the cache, so a ready item serves
+#   its pages; fails_when=the job folder, held open since before the job, is listed without a rewind (the listing is
+#   empty, nothing moves and the item loops between ready and requeued, as on a real Omarchy host on Nov 27);
+#   why_new=macOS and tmpfs list entries created after open, so no other test sees it; seam=os.scandir/open/lseek
+#   modelling the btrfs rule; no_claim=a real btrfs volume (unit only)
+def test_outputs_written_after_the_job_folder_was_opened_reach_the_cache(config, monkeypatch):
+    config.validate()
+    page = (FIXTURES / 'photo.jpg').read_bytes()
+    monkeypatch.setattr(derive.subprocess, 'Popen', finished_job(
+        {'manifest.json': b'{"pages":2,"bytes":1}', 'page-0.jpg': page, 'page-1.jpg': page, 'thumb.jpg': page}))
+    listed_as_btrfs(monkeypatch)
+    deriver = derive.Deriver(config)
+    destination = config.data_dir / 'derived' / 'item'
+    assert deriver.run(FIXTURES / 'photo.jpg', destination, 'pdf')['pages'] == 2
+    assert sorted(path.name for path in destination.iterdir()) == ['manifest.json', 'page-0.jpg', 'page-1.jpg',
+                                                                   'thumb.jpg']
+    assert deriver.read_path('item', 'page-1.jpg', Path.read_bytes) == page
+    assert not any((config.data_dir / 'staging').iterdir())
+
+
+# Value: protects=an item never becomes ready without every file its manifest promises (or with files it does not);
+#   fails_when=the move trusts its listing, so a lost or missing page reaches readers as a requeue loop; why_new=the
+#   tests above refuse bad files, not missing ones; seam=none; no_claim=a real converter losing a file (unit only)
+@pytest.mark.parametrize('kind,files', [
+    ('pdf', {'manifest.json': b'{"pages":3,"bytes":1}', 'page-0.jpg': b'x', 'page-1.jpg': b'x', 'thumb.jpg': b'x'}),
+    ('photo', {'manifest.json': b'{"pages":1,"bytes":1}', 'page-0.jpg': b'x'}),
+    ('video', {'manifest.json': b'{"pages":0,"bytes":1,"duration_seconds":1}'}),
+    ('photo', {'manifest.json': b'{"pages":1,"bytes":1}', 'page-0.jpg': b'x', 'thumb.jpg': b'x', 'extra': b'x'}),
+], ids=['a page short', 'no thumbnail', 'no video', 'an unpromised file'])
+def test_output_that_differs_from_its_manifest_is_a_converter_fault(config, monkeypatch, kind, files):
+    config.validate()
+    monkeypatch.setattr(derive.subprocess, 'Popen', finished_job(files))
+    destination = config.data_dir / 'derived' / 'incomplete'
+    with pytest.raises(derive.DeriveFault, match='Unexpected converter output'):
+        derive.Deriver(config).run(FIXTURES / 'photo.jpg', destination, kind)
+    assert not destination.exists() and not any((config.data_dir / 'staging').iterdir())
+
+
 # Value: protects=a job that replaces its own output directory with a link to another directory never moves, caches or
 #   deletes that directory's files; fails_when=the manifest read, listing or rename goes by path instead of the descriptor
 #   held since before the job; why_new=the tests above swap single files only; seam=none;

@@ -156,11 +156,30 @@ def open_child(directory, name):
     return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
 
 
+def rewind(directory):
+    """Make the next listing of a held folder see what was added to it after it was opened.
+
+    POSIX leaves it unspecified whether entries created after a folder was opened are listed, and btrfs (Linux 6.5
+    and later) lists only those that existed at open until the descriptor is rewound. os.scandir(fd) shares this
+    descriptor's offset and does not rewind it first, so every listing of a folder held across a job starts here."""
+    os.lseek(directory, 0, os.SEEK_SET)
+
+
+def expected_outputs(kind, manifest):
+    """Every file a successful job leaves, as derive_child.py writes them for this kind and manifest."""
+    if kind == 'video':
+        return {'manifest.json', 'video.mp4'}
+    if type(manifest['pages']) is not int:
+        raise DeriveFault('Unexpected converter output')
+    return {'manifest.json', 'thumb.jpg', *(f'page-{index}.jpg' for index in range(manifest['pages']))}
+
+
 def clear(directory, depth=0):
     """Empty a held folder in one pass, each call naming one entry relative to an open folder.
 
     Every folder is visited once, so the work stays linear in what the job left however deep it is; an entry that
     cannot go (a leftover process, a file flag, folders past the depth cap) stays in staging with its parents."""
+    rewind(directory)
     with os.scandir(directory) as entries:
         names = [entry.name for entry in entries]
     for name in names:
@@ -289,6 +308,7 @@ class Deriver:
                 destination.mkdir(parents=True,mode=0o700)
                 cache = os.open(destination, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                 try:
+                    rewind(job)  # held since before the job wrote anything
                     with os.scandir(job) as entries:
                         listing = [(entry.name, entry.is_symlink() or not entry.is_file(follow_symlinks=False))
                                    for entry in entries]
@@ -301,6 +321,11 @@ class Deriver:
                         os.rename(name, name, src_dir_fd=job, dst_dir_fd=cache)
                         moved = os.stat(name, dir_fd=cache, follow_symlinks=False)
                         if not stat.S_ISREG(moved.st_mode) or moved.st_nlink != 1:
+                            raise DeriveFault('Unexpected converter output')
+                    # Never report ready what readers cannot find: the cache holds exactly what the manifest promises.
+                    rewind(cache)
+                    with os.scandir(cache) as entries:
+                        if {entry.name for entry in entries} != expected_outputs(kind, manifest):
                             raise DeriveFault('Unexpected converter output')
                 except (DeriveFault, OSError) as error:
                     # A rename that fails (across filesystems, or a file removed after the check) leaves no

@@ -313,6 +313,9 @@ SQLite's Unix VFS supplies the normal sync operations. macOS retains
 `fullfsync: 1`. These guarantees require local storage that honors syncs;
 network filesystems and storage that lies about flush completion are not a
 supported durability substitute.
+btrfs is supported for the data folder: conversions rewind held folder handles
+before listing them, because btrfs (kernel 6.5 and later) hides entries added
+after a folder was opened until its handle is rewound.
 
 Linux config and backend-selection replacements fsync the temporary file,
 rename it, then fsync its directory before reporting success. This prevents
