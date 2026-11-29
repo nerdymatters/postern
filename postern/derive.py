@@ -209,7 +209,8 @@ def discard(staging, name, job):
     with contextlib.suppress(OSError):
         os.fchmod(job, 0o700)
         for _ in range(2):  # a second look catches entries a leftover process renamed during the first
-            clear(job)
+            with contextlib.suppress(OSError):  # a removed job folder may not open again; its name is still cleared
+                clear(job)
         here = os.stat(name, dir_fd=staging, follow_symlinks=False)
         if not stat.S_ISDIR(here.st_mode):
             os.unlink(name, dir_fd=staging)  # a link, file or FIFO left at the job's name

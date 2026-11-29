@@ -708,6 +708,35 @@ def test_a_replaced_job_path_keeps_its_error_and_clears_staging(config, tmp_path
     assert not any((config.data_dir / 'staging').iterdir())
 
 
+# Value: protects=cleanup still removes what a job left at its own path when the removed job folder cannot be opened
+#   again; fails_when=the first listing's error ends the whole cleanup, so the replacement stays in staging;
+#   why_new=the test above runs where a removed folder still opens; seam=os.open refusing '.' in the removed folder;
+#   no_claim=which hosts refuse it (unit only)
+def test_a_removed_job_folder_that_cannot_be_reopened_still_clears_staging(config, monkeypatch):
+    config.validate()
+    removed = []
+    def convert(*args, cwd, **kwargs):
+        job = Path(cwd)
+        class Finished:
+            returncode = 1
+            def communicate(self, **kwargs):
+                removed.append(job.stat())
+                job.rmdir()
+                job.write_bytes(b'left by the job')
+                return b'', b''
+        return Finished()
+    real_open = os.open
+    def opened(path, flags, *args, dir_fd=None, **kwargs):
+        if path == '.' and dir_fd is not None and removed and os.path.samestat(os.fstat(dir_fd), removed[0]):
+            raise FileNotFoundError(errno.ENOENT, 'removed folder')
+        return real_open(path, flags, *args, dir_fd=dir_fd, **kwargs)
+    monkeypatch.setattr(derive.subprocess, 'Popen', convert)
+    monkeypatch.setattr(derive.os, 'open', opened)
+    with pytest.raises(derive.DeriveError, match='could not be converted safely'):
+        derive.Deriver(config).run(FIXTURES / 'photo.jpg', config.data_dir / 'derived' / 'removed', 'photo')
+    assert not any((config.data_dir / 'staging').iterdir())
+
+
 # Value: protects=a cached derivative that is a link reads as missing and is never followed; fails_when=read_path
 #   checks is_file() alone, which follows links; why_new=no test reads through a link; seam=none;
 #   no_claim=how a link could reach the cache (the run check above stops that; unit only)
