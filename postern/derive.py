@@ -156,12 +156,36 @@ def open_child(directory, name):
     return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
 
 
+@contextlib.contextmanager
+def listing(directory):
+    """List a held folder as it is now, through a new descriptor for the same folder.
+
+    A folder descriptor may not list entries created after it was opened: POSIX leaves that unspecified, and btrfs
+    does not list them on kernels that pin a folder's listing when it is opened (some also ignore a rewind). So
+    each listing opens '.' relative to the held descriptor, which resolves no path; renames and stats stay on it."""
+    fresh = os.open('.', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+    try:
+        with os.scandir(fresh) as entries:
+            yield entries
+    finally:
+        os.close(fresh)
+
+
+def expected_outputs(kind, manifest):
+    """Every file a successful job leaves, as derive_child.py writes them for this kind and manifest."""
+    if kind == 'video':
+        return {'manifest.json', 'video.mp4'}
+    if type(manifest['pages']) is not int:
+        raise DeriveFault('Unexpected converter output')
+    return {'manifest.json', 'thumb.jpg', *(f'page-{index}.jpg' for index in range(manifest['pages']))}
+
+
 def clear(directory, depth=0):
     """Empty a held folder in one pass, each call naming one entry relative to an open folder.
 
     Every folder is visited once, so the work stays linear in what the job left however deep it is; an entry that
     cannot go (a leftover process, a file flag, folders past the depth cap) stays in staging with its parents."""
-    with os.scandir(directory) as entries:
+    with listing(directory) as entries:
         names = [entry.name for entry in entries]
     for name in names:
         with contextlib.suppress(OSError):
@@ -185,7 +209,8 @@ def discard(staging, name, job):
     with contextlib.suppress(OSError):
         os.fchmod(job, 0o700)
         for _ in range(2):  # a second look catches entries a leftover process renamed during the first
-            clear(job)
+            with contextlib.suppress(OSError):  # a removed job folder may not open again; its name is still cleared
+                clear(job)
         here = os.stat(name, dir_fd=staging, follow_symlinks=False)
         if not stat.S_ISDIR(here.st_mode):
             os.unlink(name, dir_fd=staging)  # a link, file or FIFO left at the job's name
@@ -289,10 +314,10 @@ class Deriver:
                 destination.mkdir(parents=True,mode=0o700)
                 cache = os.open(destination, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                 try:
-                    with os.scandir(job) as entries:
-                        listing = [(entry.name, entry.is_symlink() or not entry.is_file(follow_symlinks=False))
-                                   for entry in entries]
-                    for name, unexpected in listing:
+                    with listing(job) as entries:  # held since before the job wrote anything
+                        found = [(entry.name, entry.is_symlink() or not entry.is_file(follow_symlinks=False))
+                                 for entry in entries]
+                    for name, unexpected in found:
                         if unexpected:
                             raise DeriveFault('Unexpected converter output')
                         # A converter process that outlived the job could swap a checked file for a link before
@@ -301,6 +326,10 @@ class Deriver:
                         os.rename(name, name, src_dir_fd=job, dst_dir_fd=cache)
                         moved = os.stat(name, dir_fd=cache, follow_symlinks=False)
                         if not stat.S_ISREG(moved.st_mode) or moved.st_nlink != 1:
+                            raise DeriveFault('Unexpected converter output')
+                    # Never report ready what readers cannot find: the cache holds exactly what the manifest promises.
+                    with listing(cache) as entries:
+                        if {entry.name for entry in entries} != expected_outputs(kind, manifest):
                             raise DeriveFault('Unexpected converter output')
                 except (DeriveFault, OSError) as error:
                     # A rename that fails (across filesystems, or a file removed after the check) leaves no

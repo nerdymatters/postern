@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.31.1 — Finish conversions on btrfs hosts (2026-11-29)
+
+### Fixed
+
+- Attachments converted on a Linux host whose data folder is on btrfs now reach the derivative cache. A folder descriptor may not list entries created after it was opened, and btrfs does not list them on kernels that pin a folder's listing when it is opened. The converter's outputs were listed through a descriptor opened before the job wrote them, so nothing was moved, the item was marked ready with no pages, and every page request queued it again. Postern now lists every held folder through a new descriptor for the same folder, including staging cleanup, so a failed job no longer leaves converted pages in staging.
+- An item is no longer marked ready unless its cache folder holds exactly the files its manifest promises (every page and the thumbnail, or the video). Anything else is a converter fault: it leaves no partial derivative and marks the attachment failed with the retry message. Nothing retries a failed attachment automatically; an admin retries it or uploads it again.
+- The opt-in file viewer for private Posterns opens documents and videos again. It read the resource details in a shape the service had never sent, so every open was refused; a malformed reply now reports an incomplete response instead of an access message.
+- When the browser blocks the clipboard, the copy buttons for a post link, the page link on the in-app-browser screen and a report's unopened readers now show the text in a box to select and copy by hand, as the invitation code button does. That box no longer disappears when the click lands just after the button appears. The message for a file that cannot be opened no longer claims that access changed.
+
+### Upgrade
+
+- Restart the API to apply. Items stuck between ready and preparing convert again on the next page view or video request, or at restart if they were left queued. The database, Python dependencies and native wheel version are unchanged.
+- 0.31.0 was merged but never published as a release; this release includes it.
+- On a btrfs host that ran an earlier version, failed jobs may have left converted output under `staging/derive-*`. With the API stopped, remove those `derive-*` folders once. Keep the rest of `staging/`: it holds uploaded originals that may not be in Drive yet.
+
 ## 0.31.0 — Read protected content in private Posterns (2026-11-19)
 
 ### Added

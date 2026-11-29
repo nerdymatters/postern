@@ -454,6 +454,117 @@ def test_converter_output_is_renamed_into_the_cache_never_copied(config, monkeyp
     assert not destination.exists()
 
 
+def listed_as_btrfs(monkeypatch, rewind_refreshes):
+    """Make os.scandir on a descriptor list the way btrfs does on kernels that pin a folder's listing at open.
+
+    A descriptor lists only the entries that existed when it was opened. Some kernels refresh that on a rewind
+    (lseek to 0, or the rewind CPython's scandir iterator does when it closes), others never do; a new descriptor,
+    such as os.open('.', dir_fd=held), always sees the folder as it is then."""
+    real_open, real_lseek, real_scandir = os.open, os.lseek, os.scandir
+    seen = {}
+    def snapshot(fd):
+        with real_scandir(fd) as entries:
+            seen[fd] = {entry.name for entry in entries}
+    def opened(path, flags, *args, **kwargs):
+        fd = real_open(path, flags, *args, **kwargs)
+        seen.pop(fd, None)
+        if flags & os.O_DIRECTORY:
+            snapshot(fd)
+        return fd
+    def lseek(fd, position, how):
+        result = real_lseek(fd, position, how)
+        if rewind_refreshes and fd in seen and position == 0 and how == os.SEEK_SET:
+            snapshot(fd)
+        return result
+    class Listing:
+        def __init__(self, fd):
+            self.fd, self.entries = fd, real_scandir(fd)
+        def __enter__(self):
+            return self
+        def __exit__(self, *exc):
+            self.close()
+        def __iter__(self):
+            return (entry for entry in self.entries if entry.name in seen[self.fd])
+        def close(self):
+            self.entries.close()
+            if rewind_refreshes:
+                snapshot(self.fd)  # the iterator's own rewind on close
+    def scandir(path='.'):
+        return Listing(path) if isinstance(path, int) and path in seen else real_scandir(path)
+    monkeypatch.setattr(derive.os, 'open', opened)
+    monkeypatch.setattr(derive.os, 'lseek', lseek)
+    monkeypatch.setattr(derive.os, 'scandir', scandir)
+
+
+def finished_job(files, returncode=0):
+    """A stand-in converter that writes these files into its job folder and exits with this code."""
+    def convert(*args, cwd, **kwargs):
+        for name, data in files.items():
+            (Path(cwd) / name).write_bytes(data)
+        class Finished:
+            def communicate(self, **kwargs):
+                return b'', b''
+        Finished.returncode = returncode
+        return Finished()
+    return convert
+
+
+REWINDS = pytest.mark.parametrize('rewind_refreshes', [True, False], ids=['rewind refreshes', 'rewind ignored'])
+
+
+# Value: protects=a conversion on btrfs moves its outputs into the cache, so a ready item serves its pages;
+#   fails_when=the job folder, held open since before the job, is listed through that descriptor (the listing is
+#   empty, nothing moves and the item loops between ready and requeued, as on a real Omarchy host on Nov 27), with or
+#   without a rewind first; why_new=macOS and tmpfs list entries created after open, so no other test sees it;
+#   seam=os.scandir/open/lseek modelling btrfs; no_claim=a real btrfs volume (unit only)
+@REWINDS
+def test_outputs_written_after_the_job_folder_was_opened_reach_the_cache(config, monkeypatch, rewind_refreshes):
+    config.validate()
+    page = (FIXTURES / 'photo.jpg').read_bytes()
+    monkeypatch.setattr(derive.subprocess, 'Popen', finished_job(
+        {'manifest.json': b'{"pages":2,"bytes":1}', 'page-0.jpg': page, 'page-1.jpg': page, 'thumb.jpg': page}))
+    listed_as_btrfs(monkeypatch, rewind_refreshes)
+    deriver = derive.Deriver(config)
+    destination = config.data_dir / 'derived' / 'item'
+    assert deriver.run(FIXTURES / 'photo.jpg', destination, 'pdf')['pages'] == 2
+    assert sorted(path.name for path in destination.iterdir()) == ['manifest.json', 'page-0.jpg', 'page-1.jpg',
+                                                                   'thumb.jpg']
+    assert deriver.read_path('item', 'page-1.jpg', Path.read_bytes) == page
+    assert not any((config.data_dir / 'staging').iterdir())
+
+
+# Value: protects=a failed conversion on btrfs leaves no decoded pages in staging; fails_when=cleanup lists the job
+#   folder through the descriptor held since before the job (on a kernel that ignores rewinds both looks are empty);
+#   why_new=the test above covers the success path; seam=the btrfs model above (rewind ignored: where rewinds refresh,
+#   the second look already empties it); no_claim=a real btrfs volume (unit only)
+def test_a_failed_job_on_btrfs_leaves_staging_empty(config, monkeypatch):
+    config.validate()
+    monkeypatch.setattr(derive.subprocess, 'Popen', finished_job(
+        {'page-0.jpg': b'decoded page', 'page-1.jpg': b'decoded page'}, returncode=1))
+    listed_as_btrfs(monkeypatch, rewind_refreshes=False)
+    with pytest.raises(derive.DeriveError, match='could not be converted safely'):
+        derive.Deriver(config).run(FIXTURES / 'photo.jpg', config.data_dir / 'derived' / 'failed', 'photo')
+    assert not any((config.data_dir / 'staging').iterdir())
+
+
+# Value: protects=an item never becomes ready without every file its manifest promises (or with files it does not);
+#   fails_when=the move trusts its listing, so a lost or missing page reaches readers as a requeue loop; why_new=the
+#   tests above refuse bad files, not missing ones; seam=none; no_claim=a real converter losing a file (unit only)
+@pytest.mark.parametrize('kind,files', [
+    ('pdf', {'manifest.json': b'{"pages":3,"bytes":1}', 'page-0.jpg': b'x', 'page-1.jpg': b'x', 'thumb.jpg': b'x'}),
+    ('photo', {'manifest.json': b'{"pages":1,"bytes":1}', 'page-0.jpg': b'x'}),
+    ('video', {'manifest.json': b'{"pages":0,"bytes":1,"duration_seconds":1}'}),
+    ('photo', {'manifest.json': b'{"pages":1,"bytes":1}', 'page-0.jpg': b'x', 'thumb.jpg': b'x', 'extra': b'x'}),
+], ids=['a page short', 'no thumbnail', 'no video', 'an unpromised file'])
+def test_output_that_differs_from_its_manifest_is_a_converter_fault(config, monkeypatch, kind, files):
+    config.validate()
+    monkeypatch.setattr(derive.subprocess, 'Popen', finished_job(files))
+    destination = config.data_dir / 'derived' / 'incomplete'
+    with pytest.raises(derive.DeriveFault, match='Unexpected converter output'):
+        derive.Deriver(config).run(FIXTURES / 'photo.jpg', destination, kind)
+    assert not destination.exists() and not any((config.data_dir / 'staging').iterdir())
+
+
 # Value: protects=a job that replaces its own output directory with a link to another directory never moves, caches or
 #   deletes that directory's files; fails_when=the manifest read, listing or rename goes by path instead of the descriptor
 #   held since before the job; why_new=the tests above swap single files only; seam=none;
@@ -594,6 +705,35 @@ def test_a_replaced_job_path_keeps_its_error_and_clears_staging(config, tmp_path
     with pytest.raises(derive.DeriveError, match=error):
         derive.Deriver(config).run(FIXTURES / 'photo.jpg', config.data_dir / 'derived' / 'replaced', 'photo')
     assert (elsewhere / 'postern.sqlite3').read_text() == 'synthetic database'
+    assert not any((config.data_dir / 'staging').iterdir())
+
+
+# Value: protects=cleanup still removes what a job left at its own path when the removed job folder cannot be opened
+#   again; fails_when=the first listing's error ends the whole cleanup, so the replacement stays in staging;
+#   why_new=the test above runs where a removed folder still opens; seam=os.open refusing '.' in the removed folder;
+#   no_claim=which hosts refuse it (unit only)
+def test_a_removed_job_folder_that_cannot_be_reopened_still_clears_staging(config, monkeypatch):
+    config.validate()
+    removed = []
+    def convert(*args, cwd, **kwargs):
+        job = Path(cwd)
+        class Finished:
+            returncode = 1
+            def communicate(self, **kwargs):
+                removed.append(job.stat())
+                job.rmdir()
+                job.write_bytes(b'left by the job')
+                return b'', b''
+        return Finished()
+    real_open = os.open
+    def opened(path, flags, *args, dir_fd=None, **kwargs):
+        if path == '.' and dir_fd is not None and removed and os.path.samestat(os.fstat(dir_fd), removed[0]):
+            raise FileNotFoundError(errno.ENOENT, 'removed folder')
+        return real_open(path, flags, *args, dir_fd=dir_fd, **kwargs)
+    monkeypatch.setattr(derive.subprocess, 'Popen', convert)
+    monkeypatch.setattr(derive.os, 'open', opened)
+    with pytest.raises(derive.DeriveError, match='could not be converted safely'):
+        derive.Deriver(config).run(FIXTURES / 'photo.jpg', config.data_dir / 'derived' / 'removed', 'photo')
     assert not any((config.data_dir / 'staging').iterdir())
 
 
