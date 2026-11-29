@@ -56,7 +56,7 @@ described in [Architecture](docs/architecture.md).
 | M0 Launch preparation | In progress; parallel with M1 | Current deployment baseline |
 | M1 Accounts and profiles | Production pilot passed; registration closed | M0 launch checks before release |
 | Rust server migration | P1; RS-07 done Nov 16: the pilot check passed, v0.30.0 selects Rust at a fresh macOS install with the verified wheel, and v0.30.1 serves production from Rust under the watchdog; Python remains the code default and the Linux selection | RS-08–RS-09 after Linux support and M2 content |
-| Linux support | Next: LX-01 done, so conversions run under bubblewrap and CI runs the full suite on Ubuntu; LX-02's host layer shipped in v0.27.0 and was rehearsed in a Debian 13 systemd container; the real-host rehearsal runs on the project's physical Linux standby host (owner, Nov 27) | A real-host rehearsal before a Linux host serves production |
+| Linux support | Next: LX-01 done, so conversions run under bubblewrap and CI runs the full suite on Ubuntu; LX-02's host layer shipped in v0.27.0 and was rehearsed in a Debian 13 systemd container; the first real-host run passed on the project's physical Linux standby host on Nov 29 (v0.31.1), after it found a conversion bug on btrfs | The same run on a Debian or Ubuntu host, and the Rust fallback there, before a Linux host serves production |
 | UI design and marketing | Planned with Ploy.ai; parallel with M1 | Product direction and current user flows |
 | M2 Private spaces and resource catalog | Isolated metadata/onboarding and opt-in content implemented; migration and hosting pending | M1 identity and access boundaries |
 | M3 Read-only agent access | Later | M2 resource API and permissions |
@@ -318,8 +318,19 @@ from Rust to Python under systemd, and the release script builds a Linux bundle.
   config writes are synced; `scripts/package_release.py --platform linux` builds
   the bundle with `requirements-linux.lock`. A disposable Debian 13 container
   running systemd 257 passed install, a clean-exit restart, a boot, an update,
-  uninstall and a real Rust-to-Python fallback. Still open: the same run on a
-  real host (hardware reboot, journald, ingress), tracked in TODOS.md.
+  uninstall and a real Rust-to-Python fallback.
+  **First real-host run, Nov 28–29 (v0.31.1):** on the project's physical
+  standby host (Arch-based, kernel 7.2, systemd 262, btrfs, an encrypted disk)
+  the published Linux bundle installed with synthetic data; the units restarted
+  on SIGTERM and came back by themselves after a real reboot, behind the
+  network wait-online service; journald kept the previous boot's lines; a PDF
+  and a video converted under bubblewrap before and after the reboot; the PROXY
+  protocol boundary held; and a public HTTPS check through a short Tailscale
+  Funnel window passed every row with sign-in impossible. Uninstall left the
+  host as it was. The first attempt found that no conversion could be opened on
+  btrfs, fixed in v0.31.1 (#45). Still open, tracked in TODOS.md: the same run
+  on a Debian or Ubuntu host, an update between two releases and the
+  Rust-to-Python fallback on a real host (no Linux wheel is published yet).
 
 **Done when:** the full suite passes on both platforms from one test set, a
 Linux host installs, restarts and falls back under its watchdog, and CI keeps a

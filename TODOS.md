@@ -151,6 +151,18 @@ Ubuntu, so the run proves the host behavior (hardware reboot, journald,
 wait-online, ingress) while the Debian container and VM rehearsals keep
 covering the Debian packages.
 
+**Result (Nov 28–29, 2026, v0.31.1):** the run passed on that host with
+synthetic data: install, a SIGTERM restart, a real reboot with the units active
+after `network-online.target` before any manual start, journald lines from the
+previous boot, a PDF and a video converted before and after the reboot, the
+PROXY protocol boundary, a public HTTPS check (every row, sign-in impossible)
+and an uninstall that left the host as it was. The first attempt found that
+conversions on btrfs were marked ready with an empty cache; v0.31.1 (#45) fixes
+it. What this item still needs: the same run on a Debian or Ubuntu host (the
+host was Arch-based, on the distribution's CPython 3.14, which CI does not
+run), an update between two releases, the Rust-to-Python fallback on a real
+host, and the notes below.
+
 **Why:** v0.27.0's install, restart, boot, update, uninstall and Rust-to-Python
 fallback were rehearsed only in a disposable Debian 13 systemd container, and
 the reviews left edge cases that only matter on a long-lived host.
@@ -169,7 +181,7 @@ install only renders the units.
 
 **Effort:** M
 **Priority:** P1
-**Depends on:** The owner choosing the first Linux host (not the office Mac)
+**Depends on:** A Debian or Ubuntu host for the remaining run (the first host is chosen and done)
 **Notes from v0.30.1's review (PR #35):** two watchdog alert texts still say the
 guard is alert-only while a pending Python write continues; after a masked unit's
 lookup expires, the not-restarted alert names the expiry instead of the masked
@@ -210,6 +222,30 @@ operator's `which` can disagree about where a tool lives.
 
 **Effort:** S
 **Priority:** P3
+**Depends on:** None
+
+### Let the Linux sandbox run a uv-managed Python
+
+**What:** Make the bubblewrap profile mount what a uv-managed interpreter needs,
+or make the preflight say plainly that the environment must use the
+distribution's interpreter.
+
+**Why:** On a host without CPython 3.13, the runbook's `uv venv --python 3.13`
+downloads a uv-managed interpreter. In the container rehearsal for the first
+real-host run (Nov 28, 2026) the preflight's sandbox rows then failed: the
+environment's `pyvenv.cfg` names uv's minor-version link, which the sandbox
+does not mount, so the converter cannot find its standard library. The run used
+the distribution's CPython 3.14 instead, and the runbook now says to name the
+system interpreter.
+
+**Context:** `config/sandbox/derive.bwrap` and the one builder in
+`postern/derive.py` decide the read-only Python mounts. A fix should mount the
+interpreter path the environment names as well as the path it resolves to, with
+a test that builds an environment through a linked interpreter folder. Adding
+CPython 3.14 to the Linux CI lane is a workflow change the owner approves.
+
+**Effort:** S
+**Priority:** P2
 **Depends on:** None
 
 ### Stop macOS converter processes from outliving their job
@@ -260,7 +296,8 @@ thread and asserts the loop resumed at least 60 ms after `worker_finished`. On a
 slow runner the loop can run that stall before the descheduled worker records
 its own finish, so the gap reads about 0 ms and macOS CI fails. It failed once on
 PR #32's first CI attempt (1 failed, 1338 passed) and passed 10 of 10 serial
-local reruns.
+local reruns. It failed again on the first attempt of the v0.31.1 merged-commit
+run (1 failed, 1624 passed); rerunning that job passed.
 
 **Context:** The race is in the test, not in `postern/health_trace.py`. Schedule
 the stall from the loop side after the worker's finish mark (or record the mark
