@@ -21,6 +21,16 @@ Linux production support. Repeat the relevant lifecycle and ingress checks on
 the intended production host before it serves staff. Physical-host disk unlock
 and VM startup are separate from the guest's system-unit boot behavior.
 
+The first run on a physical host was on Nov 28–29 with the published v0.31.1
+bundle and synthetic data: an Arch-based laptop (kernel 7.2, systemd 262, btrfs,
+the distribution's CPython 3.14). Install, a SIGTERM restart, a real reboot
+(units active after `network-online.target`, before any manual start), journald
+lines from the previous boot, conversions before and after the reboot, the
+PROXY protocol boundary, a public HTTPS check and uninstall all passed. It is
+not a Debian or Ubuntu host, it ran one release (no update) and Python only (no
+Rust fallback), and CPython 3.14 is not in CI, so the paragraph above still
+applies to a production host.
+
 ## Provision and install
 
 1. Provision an account such as `postern`, a persistent home and private config
@@ -56,6 +66,12 @@ and VM startup are separate from the guest's system-unit boot behavior.
    .venv/bin/python -P -m postern.serve install --check-only --config /home/postern/.config/postern/config.json
    .venv/bin/python -P -m postern.serve install --config /home/postern/.config/postern/config.json --user postern --label org.nerdymatters.postern
    ```
+
+   Build the environment on the distribution's own CPython. If the host has
+   no CPython 3.13, `uv venv --python 3.13` downloads a uv-managed interpreter,
+   and the preflight's sandbox rows then fail: the environment points at uv's
+   interpreter folder through a link the sandbox does not mount. Name the
+   system interpreter instead, for example `uv venv --python /usr/bin/python3`.
 
    The Linux lock keeps every macOS pilot version unchanged. Cross-platform
    resolution was checked for CPython 3.13 / Linux x86-64; installation and
