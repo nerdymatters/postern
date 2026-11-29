@@ -454,12 +454,12 @@ def test_converter_output_is_renamed_into_the_cache_never_copied(config, monkeyp
     assert not destination.exists()
 
 
-def listed_as_btrfs(monkeypatch):
-    """Make os.scandir on a descriptor list the way btrfs does on Linux 6.5 and later.
+def listed_as_btrfs(monkeypatch, rewind_refreshes):
+    """Make os.scandir on a descriptor list the way btrfs does on kernels that pin a folder's listing at open.
 
-    btrfs fixes a folder's listing when the folder is opened and refreshes it only when the descriptor is rewound;
-    CPython's scandir iterator rewinds the shared offset when it closes. So a descriptor opened before its folder
-    was filled lists nothing until lseek(fd, 0, SEEK_SET) or a finished scandir, as seen on a real host."""
+    A descriptor lists only the entries that existed when it was opened. Some kernels refresh that on a rewind
+    (lseek to 0, or the rewind CPython's scandir iterator does when it closes), others never do; a new descriptor,
+    such as os.open('.', dir_fd=held), always sees the folder as it is then."""
     real_open, real_lseek, real_scandir = os.open, os.lseek, os.scandir
     seen = {}
     def snapshot(fd):
@@ -473,7 +473,7 @@ def listed_as_btrfs(monkeypatch):
         return fd
     def lseek(fd, position, how):
         result = real_lseek(fd, position, how)
-        if fd in seen and position == 0 and how == os.SEEK_SET:
+        if rewind_refreshes and fd in seen and position == 0 and how == os.SEEK_SET:
             snapshot(fd)
         return result
     class Listing:
@@ -487,7 +487,8 @@ def listed_as_btrfs(monkeypatch):
             return (entry for entry in self.entries if entry.name in seen[self.fd])
         def close(self):
             self.entries.close()
-            snapshot(self.fd)  # the iterator's own rewind on close
+            if rewind_refreshes:
+                snapshot(self.fd)  # the iterator's own rewind on close
     def scandir(path='.'):
         return Listing(path) if isinstance(path, int) and path in seen else real_scandir(path)
     monkeypatch.setattr(derive.os, 'open', opened)
@@ -495,36 +496,54 @@ def listed_as_btrfs(monkeypatch):
     monkeypatch.setattr(derive.os, 'scandir', scandir)
 
 
-def finished_job(files):
-    """A stand-in converter that writes these files into its job folder and exits 0."""
+def finished_job(files, returncode=0):
+    """A stand-in converter that writes these files into its job folder and exits with this code."""
     def convert(*args, cwd, **kwargs):
         for name, data in files.items():
             (Path(cwd) / name).write_bytes(data)
         class Finished:
-            returncode = 0
             def communicate(self, **kwargs):
                 return b'', b''
+        Finished.returncode = returncode
         return Finished()
     return convert
 
 
-# Value: protects=a conversion on btrfs (Linux 6.5 and later) moves its outputs into the cache, so a ready item serves
-#   its pages; fails_when=the job folder, held open since before the job, is listed without a rewind (the listing is
-#   empty, nothing moves and the item loops between ready and requeued, as on a real Omarchy host on Nov 27);
-#   why_new=macOS and tmpfs list entries created after open, so no other test sees it; seam=os.scandir/open/lseek
-#   modelling the btrfs rule; no_claim=a real btrfs volume (unit only)
-def test_outputs_written_after_the_job_folder_was_opened_reach_the_cache(config, monkeypatch):
+REWINDS = pytest.mark.parametrize('rewind_refreshes', [True, False], ids=['rewind refreshes', 'rewind ignored'])
+
+
+# Value: protects=a conversion on btrfs moves its outputs into the cache, so a ready item serves its pages;
+#   fails_when=the job folder, held open since before the job, is listed through that descriptor (the listing is
+#   empty, nothing moves and the item loops between ready and requeued, as on a real Omarchy host on Nov 27), with or
+#   without a rewind first; why_new=macOS and tmpfs list entries created after open, so no other test sees it;
+#   seam=os.scandir/open/lseek modelling btrfs; no_claim=a real btrfs volume (unit only)
+@REWINDS
+def test_outputs_written_after_the_job_folder_was_opened_reach_the_cache(config, monkeypatch, rewind_refreshes):
     config.validate()
     page = (FIXTURES / 'photo.jpg').read_bytes()
     monkeypatch.setattr(derive.subprocess, 'Popen', finished_job(
         {'manifest.json': b'{"pages":2,"bytes":1}', 'page-0.jpg': page, 'page-1.jpg': page, 'thumb.jpg': page}))
-    listed_as_btrfs(monkeypatch)
+    listed_as_btrfs(monkeypatch, rewind_refreshes)
     deriver = derive.Deriver(config)
     destination = config.data_dir / 'derived' / 'item'
     assert deriver.run(FIXTURES / 'photo.jpg', destination, 'pdf')['pages'] == 2
     assert sorted(path.name for path in destination.iterdir()) == ['manifest.json', 'page-0.jpg', 'page-1.jpg',
                                                                    'thumb.jpg']
     assert deriver.read_path('item', 'page-1.jpg', Path.read_bytes) == page
+    assert not any((config.data_dir / 'staging').iterdir())
+
+
+# Value: protects=a failed conversion on btrfs leaves no decoded pages in staging; fails_when=cleanup lists the job
+#   folder through the descriptor held since before the job (on a kernel that ignores rewinds both looks are empty);
+#   why_new=the test above covers the success path; seam=the btrfs model above (rewind ignored: where rewinds refresh,
+#   the second look already empties it); no_claim=a real btrfs volume (unit only)
+def test_a_failed_job_on_btrfs_leaves_staging_empty(config, monkeypatch):
+    config.validate()
+    monkeypatch.setattr(derive.subprocess, 'Popen', finished_job(
+        {'page-0.jpg': b'decoded page', 'page-1.jpg': b'decoded page'}, returncode=1))
+    listed_as_btrfs(monkeypatch, rewind_refreshes=False)
+    with pytest.raises(derive.DeriveError, match='could not be converted safely'):
+        derive.Deriver(config).run(FIXTURES / 'photo.jpg', config.data_dir / 'derived' / 'failed', 'photo')
     assert not any((config.data_dir / 'staging').iterdir())
 
 

@@ -156,13 +156,19 @@ def open_child(directory, name):
     return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
 
 
-def rewind(directory):
-    """Make the next listing of a held folder see what was added to it after it was opened.
+@contextlib.contextmanager
+def listing(directory):
+    """List a held folder as it is now, through a new descriptor for the same folder.
 
-    POSIX leaves it unspecified whether entries created after a folder was opened are listed, and btrfs (Linux 6.5
-    and later) lists only those that existed at open until the descriptor is rewound. os.scandir(fd) shares this
-    descriptor's offset and does not rewind it first, so every listing of a folder held across a job starts here."""
-    os.lseek(directory, 0, os.SEEK_SET)
+    A folder descriptor may not list entries created after it was opened: POSIX leaves that unspecified, and btrfs
+    does not list them on kernels that pin a folder's listing when it is opened (some also ignore a rewind). So
+    each listing opens '.' relative to the held descriptor, which resolves no path; renames and stats stay on it."""
+    fresh = os.open('.', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+    try:
+        with os.scandir(fresh) as entries:
+            yield entries
+    finally:
+        os.close(fresh)
 
 
 def expected_outputs(kind, manifest):
@@ -179,8 +185,7 @@ def clear(directory, depth=0):
 
     Every folder is visited once, so the work stays linear in what the job left however deep it is; an entry that
     cannot go (a leftover process, a file flag, folders past the depth cap) stays in staging with its parents."""
-    rewind(directory)
-    with os.scandir(directory) as entries:
+    with listing(directory) as entries:
         names = [entry.name for entry in entries]
     for name in names:
         with contextlib.suppress(OSError):
@@ -308,11 +313,10 @@ class Deriver:
                 destination.mkdir(parents=True,mode=0o700)
                 cache = os.open(destination, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                 try:
-                    rewind(job)  # held since before the job wrote anything
-                    with os.scandir(job) as entries:
-                        listing = [(entry.name, entry.is_symlink() or not entry.is_file(follow_symlinks=False))
-                                   for entry in entries]
-                    for name, unexpected in listing:
+                    with listing(job) as entries:  # held since before the job wrote anything
+                        found = [(entry.name, entry.is_symlink() or not entry.is_file(follow_symlinks=False))
+                                 for entry in entries]
+                    for name, unexpected in found:
                         if unexpected:
                             raise DeriveFault('Unexpected converter output')
                         # A converter process that outlived the job could swap a checked file for a link before
@@ -323,8 +327,7 @@ class Deriver:
                         if not stat.S_ISREG(moved.st_mode) or moved.st_nlink != 1:
                             raise DeriveFault('Unexpected converter output')
                     # Never report ready what readers cannot find: the cache holds exactly what the manifest promises.
-                    rewind(cache)
-                    with os.scandir(cache) as entries:
+                    with listing(cache) as entries:
                         if {entry.name for entry in entries} != expected_outputs(kind, manifest):
                             raise DeriveFault('Unexpected converter output')
                 except (DeriveFault, OSError) as error:
