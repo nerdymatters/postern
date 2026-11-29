@@ -224,30 +224,6 @@ operator's `which` can disagree about where a tool lives.
 **Priority:** P3
 **Depends on:** None
 
-### Let the Linux sandbox run a uv-managed Python
-
-**What:** Make the bubblewrap profile mount what a uv-managed interpreter needs,
-or make the preflight say plainly that the environment must use the
-distribution's interpreter.
-
-**Why:** On a host without CPython 3.13, the runbook's `uv venv --python 3.13`
-downloads a uv-managed interpreter. In the container rehearsal for the first
-real-host run (Nov 28, 2026) the preflight's sandbox rows then failed: the
-environment's `pyvenv.cfg` names uv's minor-version link, which the sandbox
-does not mount, so the converter cannot find its standard library. The run used
-the distribution's CPython 3.14 instead, and the runbook now says to name the
-system interpreter.
-
-**Context:** `config/sandbox/derive.bwrap` and the one builder in
-`postern/derive.py` decide the read-only Python mounts. A fix should mount the
-interpreter path the environment names as well as the path it resolves to, with
-a test that builds an environment through a linked interpreter folder. Adding
-CPython 3.14 to the Linux CI lane is a workflow change the owner approves.
-
-**Effort:** S
-**Priority:** P2
-**Depends on:** None
-
 ### Stop macOS converter processes from outliving their job
 
 **What:** On macOS, end every process a conversion job started once the job
@@ -308,6 +284,17 @@ before queuing the stall), and keep the stall visible in `loop_lag_max_ms`.
 **Depends on:** None
 
 ## Completed
+
+- **2026-11-29 — Let the Linux sandbox run a uv-managed Python.** A venv made
+  from a uv-managed interpreter records that interpreter through a link, while
+  the interpreter reports the folder the link resolves to. The sandbox mounted
+  only the resolved folder, so the converter found no standard library and the
+  preflight's sandbox rows failed (seen while preparing the first real-host
+  run). The profile now also mounts the base interpreter under the name the
+  environment records, and only when that name resolves to the same folder.
+  Reproduced and checked with a real uv-managed CPython 3.13 under bubblewrap
+  in a Debian container. Not yet in a release. CPython 3.14 on the Linux CI
+  lane stays an open workflow change for the owner.
 
 - **2026-11-13 — Close the LX-03 review notes.** On Linux, an API unit the
   watchdog cannot verify is recorded and printed as inconclusive with its lookup

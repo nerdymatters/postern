@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A Linux host whose environment was made from a uv-managed interpreter can run conversions. uv records that interpreter in the environment through a link, and the sandbox mounted only the folder the link resolves to, so the converter found no standard library and the install preflight's sandbox rows failed. The sandbox now also mounts the base interpreter under the name the environment records, and only when that name resolves to the same folder.
+
 ## 0.31.1 — Finish conversions on btrfs hosts (2026-11-29)
 
 ### Fixed

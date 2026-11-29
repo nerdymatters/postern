@@ -70,6 +70,30 @@ def sandbox_profile_args(source, output):
     return arguments
 
 
+def base_home(prefix=None, base=None):
+    """The base interpreter's folder under the name this environment records for it.
+
+    A venv's interpreter finds its standard library through the `home` in pyvenv.cfg. A uv-managed interpreter is
+    recorded there through a link (cpython-3.13-linux-... -> cpython-3.13.N-linux-...), while sys.base_prefix is the
+    folder the link resolves to, so the sandboxed child would look for a path the sandbox does not have. Only
+    another name for that same folder is returned; any other `home` would show the job files outside the rules."""
+    base = Path(base or sys.base_prefix)
+    try:
+        lines = (Path(prefix or sys.prefix) / 'pyvenv.cfg').read_text().splitlines()
+    except OSError:
+        return base
+    for line in lines:
+        key, _, value = line.partition('=')
+        if key.strip() == 'home' and value.strip():
+            named = Path(value.strip()).parent
+            try:
+                if named.is_absolute() and named.resolve() == base.resolve():
+                    return named
+            except OSError:
+                pass
+    return base
+
+
 def bubblewrap_args(source, output):
     """derive.bwrap with its {NAME} operands filled in, as bwrap arguments for one conversion job.
 
@@ -79,7 +103,7 @@ def bubblewrap_args(source, output):
     params = {'SOURCE': source, 'CHILD': CHILD, 'FACE_MODEL': FACE_MODEL, 'PYTHON': sys.executable,
               'PYVENV': Path(sys.prefix) / 'pyvenv.cfg', 'STDLIB': sysconfig.get_path('stdlib'),
               'PURELIB': sysconfig.get_path('purelib'), 'PLATLIB': sysconfig.get_path('platlib'),
-              'BASE_PREFIX': sys.base_prefix, 'OUTPUT': output}
+              'BASE_PREFIX': sys.base_prefix, 'BASE_HOME': base_home(), 'OUTPUT': output}
     arguments = []
     for line in PROFILE.read_text().splitlines():
         for token in line.split('#', 1)[0].split():
