@@ -122,6 +122,15 @@ def test_the_base_interpreter_is_named_as_the_venv_records_it_and_nothing_else_i
     assert recorded(link / 'bin') == link               # another name for the same folder
     assert recorded(real / 'bin') == real
     assert recorded(other / 'bin') == real              # a different folder is never mounted
+    # A name that resolves to the base folder through a link and `..` would be mounted as its parent: refused.
+    (real / 'child').mkdir()
+    (other / 'via').symlink_to(real / 'child', target_is_directory=True)
+    assert (other / 'via' / '..').resolve() == real.resolve()
+    assert recorded(other / 'via' / '..' / 'bin') == real
+    assert recorded(f'{link}//bin/') == link            # the same name, written untidily
+    loop = tmp_path / 'loop'
+    loop.symlink_to(loop)
+    assert recorded(loop / 'bin') == real
     assert recorded('relative/bin') == real
     assert recorded(tmp_path / 'missing' / 'bin') == real
     (venv / 'pyvenv.cfg').unlink()

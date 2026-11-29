@@ -97,8 +97,8 @@ parameters as above. They are not resolved: bwrap mounts each path where the chi
 venv's `bin/python` symlink becomes a plain file inside the sandbox. One parameter exists only here:
 `BASE_HOME`, the base interpreter's folder under the name the venv's `pyvenv.cfg` records as `home`. A
 uv-managed interpreter is recorded there through a link, and the child looks for its standard library at that
-name. `derive.py` passes it only when it resolves to `BASE_PREFIX`, and repeats `BASE_PREFIX` otherwise, so
-this never mounts anything the rule above does not.
+name. `derive.py` passes it only when it resolves to `BASE_PREFIX` and holds no `..`, and repeats
+`BASE_PREFIX` otherwise, so this never mounts anything the rule above does not.
 
 - `--unshare-all`, `--unshare-user` — new user, PID, network, IPC, UTS and cgroup namespaces. The network
   namespace has only its own loopback, up at 127.0.0.1 and reaching nothing else, which is how "no network rule" is expressed here. The
