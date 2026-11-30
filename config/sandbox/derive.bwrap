@@ -39,6 +39,10 @@
 --ro-bind {PURELIB} {PURELIB}
 --ro-bind {PLATLIB} {PLATLIB}
 --ro-bind {BASE_PREFIX} {BASE_PREFIX}
+# The same base interpreter under the name the venv records for it (pyvenv.cfg "home"). A uv-managed interpreter is
+# recorded through a link, and the child looks there for its standard library. derive.py passes another name for
+# {BASE_PREFIX} only; without one this repeats {BASE_PREFIX}.
+--ro-bind {BASE_HOME} {BASE_HOME}
 
 # The per-job temporary directory: the only place this job may write.
 --bind {OUTPUT} {OUTPUT}

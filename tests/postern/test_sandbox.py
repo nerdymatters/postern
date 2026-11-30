@@ -60,7 +60,8 @@ def test_every_linux_job_runs_the_checked_in_bubblewrap_profile(tmp_path, monkey
     pairs = rules(derive.bubblewrap_args(source, output))
     text = '\n'.join(line.split('#', 1)[0] for line in PROFILE.read_text().splitlines())
     assert set(re.findall(r'\{([A-Z_]+)\}', text)) == {
-        'SOURCE', 'CHILD', 'FACE_MODEL', 'PYTHON', 'PYVENV', 'STDLIB', 'PURELIB', 'PLATLIB', 'BASE_PREFIX', 'OUTPUT'}
+        'SOURCE', 'CHILD', 'FACE_MODEL', 'PYTHON', 'PYVENV', 'STDLIB', 'PURELIB', 'PLATLIB', 'BASE_PREFIX', 'BASE_HOME',
+        'OUTPUT'}
     assert {option for option, operands in pairs if not operands} == {
         '--unshare-all', '--unshare-user', '--disable-userns', '--die-with-parent', '--new-session'}
     assert ('--cap-drop', ('ALL',)) in pairs
@@ -70,7 +71,7 @@ def test_every_linux_job_runs_the_checked_in_bubblewrap_profile(tmp_path, monkey
     mounts = [operands for option, operands in pairs if option in ('--ro-bind', '--ro-bind-try', '--bind')]
     assert all(origin == target for origin, target in mounts), 'each path is mounted where the child looks for it'
     runtime = {sys.executable, sysconfig.get_path('stdlib'), sysconfig.get_path('purelib'),
-               sysconfig.get_path('platlib'), sys.base_prefix}
+               sysconfig.get_path('platlib'), sys.base_prefix, derive.base_home()}
     assert {operands[0] for option, operands in pairs if option == '--ro-bind'} == {
         '/usr', str(source), str(derive.CHILD), str(derive.FACE_MODEL), *map(os.path.abspath, runtime)}
     # Optional mounts: present on Debian and Ubuntu; pyvenv.cfg exists only when the server runs from a venv.
@@ -100,6 +101,71 @@ def test_a_bubblewrap_profile_naming_an_unknown_parameter_is_refused(config, tmp
     with pytest.raises(derive.DeriveFault, match='could not run') as caught:
         derive.Deriver(config).run(FIXTURES / 'photo.jpg', config.data_dir / 'derived' / 'unknown', 'photo')
     assert isinstance(caught.value.__cause__, ValueError)
+
+
+# Value: protects=the sandbox mounts the base interpreter under the name a venv records for it, and never another
+#   folder; fails_when=a uv-managed interpreter (recorded through a link) leaves the child without its standard
+#   library, or a `home` naming some other folder gets that folder mounted for the job; why_new=the profile test
+#   runs in an environment whose home is the base prefix itself; seam=none (pure); no_claim=a real uv install
+def test_the_base_interpreter_is_named_as_the_venv_records_it_and_nothing_else_is(tmp_path):
+    real = tmp_path / 'python' / 'cpython-3.13.16-linux'
+    (real / 'bin').mkdir(parents=True)
+    link = tmp_path / 'python' / 'cpython-3.13-linux'
+    link.symlink_to(real, target_is_directory=True)
+    other = tmp_path / 'account'
+    (other / 'bin').mkdir(parents=True)
+    venv = tmp_path / 'venv'
+    venv.mkdir()
+    def recorded(home):
+        (venv / 'pyvenv.cfg').write_text(f'home = {home}\nimplementation = CPython\nversion_info = 3.13\n')
+        return derive.base_home(venv, real)
+    assert recorded(link / 'bin') == link               # another name for the same folder
+    assert recorded(real / 'bin') == real
+    assert recorded(other / 'bin') == real              # a different folder is never mounted
+    # A name that resolves to the base folder through a link and `..` would be mounted as its parent: refused.
+    (real / 'child').mkdir()
+    (other / 'via').symlink_to(real / 'child', target_is_directory=True)
+    assert (other / 'via' / '..').resolve() == real.resolve()
+    assert recorded(other / 'via' / '..' / 'bin') == real
+    assert recorded(f'{link}//bin/') == link            # the same name, written untidily
+    loop = tmp_path / 'loop'
+    loop.symlink_to(loop)
+    assert recorded(loop / 'bin') == real
+    assert recorded('relative/bin') == real
+    assert recorded(tmp_path / 'missing' / 'bin') == real
+    (venv / 'pyvenv.cfg').unlink()
+    assert derive.base_home(venv, real) == real         # no venv: the base prefix itself
+
+
+# Value: protects=inside the sandbox the base interpreter exists under the name the environment records, so a job
+#   starts when the environment was made through a linked interpreter folder, as uv makes it; fails_when=the profile
+#   mounts only the folder the link resolves to (a uv-managed CPython 3.13 then found no standard library, Nov 28;
+#   a system interpreter reports the link itself and hides this); why_new=CI's environment names its
+#   interpreter's real folder; seam=sys.base_prefix set to the resolved folder, as a uv-managed interpreter reports
+#   it (real bwrap, real venv); no_claim=uv itself
+@BUBBLEWRAP
+def test_a_job_finds_the_interpreter_folder_its_environment_names(tmp_path):
+    link = tmp_path / 'interpreter'
+    link.symlink_to(sys.base_prefix, target_is_directory=True)
+    name = f'python{sys.version_info.major}.{sys.version_info.minor}'
+    venv = tmp_path / 'venv'
+    subprocess.run([str(link / 'bin' / name), '-m', 'venv', '--without-pip', str(venv)], check=True, timeout=120)
+    assert f'home = {link}/bin' in (venv / 'pyvenv.cfg').read_text()
+    source, output = tmp_path / 'upload.pdf', tmp_path / 'job'
+    source.write_bytes(b'%PDF-1.4')
+    output.mkdir()
+    inside = f'import encodings, os; print(os.path.isfile({str(link / "bin" / name)!r}))'
+    script = textwrap.dedent(f'''
+        import os, subprocess, sys
+        sys.base_prefix = os.path.realpath(sys.base_prefix)
+        sys.path.insert(0, {str(derive.ROOT)!r})
+        from postern import derive
+        command = derive.sandbox_command({str(source)!r}, {str(output)!r}, [sys.executable, '-I', '-c', {inside!r}])
+        result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        print(result.returncode, result.stdout.strip(), result.stderr.strip()[-300:])
+    ''')
+    result = subprocess.run([str(venv / 'bin' / 'python'), '-c', script], capture_output=True, text=True, timeout=120)
+    assert result.stdout.strip() == '0 True', result.stdout + result.stderr
 
 
 @BUBBLEWRAP

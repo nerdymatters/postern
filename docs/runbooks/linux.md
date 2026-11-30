@@ -67,10 +67,10 @@ applies to a production host.
    .venv/bin/python -P -m postern.serve install --config /home/postern/.config/postern/config.json --user postern --label org.nerdymatters.postern
    ```
 
-   Build the environment on the distribution's own CPython. If the host has
-   no CPython 3.13, `uv venv --python 3.13` downloads a uv-managed interpreter,
-   and the preflight's sandbox rows then fail: the environment points at uv's
-   interpreter folder through a link the sandbox does not mount. Name the
+   If the host has no CPython 3.13, `uv venv --python 3.13` downloads a
+   uv-managed interpreter. On v0.31.1 and earlier the preflight's sandbox rows
+   then fail, because the environment points at uv's interpreter folder
+   through a link the sandbox did not mount; with those releases name the
    system interpreter instead, for example `uv venv --python /usr/bin/python3`.
 
    The Linux lock keeps every macOS pilot version unchanged. Cross-platform
