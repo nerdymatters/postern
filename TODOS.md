@@ -260,30 +260,18 @@ and make the cleanup swap test exercise macOS's no-follow `chmod` (patching
 **Priority:** P2
 **Depends on:** None
 
-### Make the health trace's loop-stall test independent of thread timing
-
-**What:** Rework
-`tests/postern/test_health_trace.py::test_database_and_event_loop_stages_are_distinct[return_to_loop]`
-so the injected event-loop stall is guaranteed to run after the worker records
-`worker_finished`, then assert the gap.
-
-**Why:** The test schedules an 80 ms `time.sleep` on the loop from the worker
-thread and asserts the loop resumed at least 60 ms after `worker_finished`. On a
-slow runner the loop can run that stall before the descheduled worker records
-its own finish, so the gap reads about 0 ms and macOS CI fails. It failed once on
-PR #32's first CI attempt (1 failed, 1338 passed) and passed 10 of 10 serial
-local reruns. It failed again on the first attempt of the v0.31.1 merged-commit
-run (1 failed, 1624 passed); rerunning that job passed.
-
-**Context:** The race is in the test, not in `postern/health_trace.py`. Schedule
-the stall from the loop side after the worker's finish mark (or record the mark
-before queuing the stall), and keep the stall visible in `loop_lag_max_ms`.
-
-**Effort:** S
-**Priority:** P3
-**Depends on:** None
-
 ## Completed
+
+- **2026-11-29 — Make two timing tests independent of thread scheduling.**
+  `test_health_trace.py::test_database_and_event_loop_stages_are_distinct[return_to_loop]`
+  queued its 80 ms loop stall from the worker before the worker recorded
+  `worker_finished`; on a slow runner the loop finished the stall first and the
+  gap read about 0 ms (PR #32's first CI attempt, and the first attempt of the
+  v0.31.1 merged-commit run). The stall is now queued when that mark is
+  recorded. `test_progress_fault_load.py::test_rollback_memory_breach_fails`
+  paused 0.75 s for the guard to sample an injected memory breach, which was
+  not always enough (first CI attempt of #47); it now waits until the guard has
+  read the breach. Test changes only.
 
 - **2026-11-29 — Let the Linux sandbox run a uv-managed Python.** A venv made
   from a uv-managed interpreter records that interpreter through a link, while
