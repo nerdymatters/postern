@@ -348,10 +348,18 @@ Build a Linux source/web bundle from a clean checkout:
 # If an approved CI wheel is available, add --native-wheel /path/to/EXACT_NAME.whl
 ```
 
+CI's `rust-progress-linux` job retains the wheel it built and tested (with
+`tests/native`, on CPython 3.13) as the `progress-native-linux-x86_64` artifact
+for 14 days. It is built on Ubuntu 24.04 and tagged `linux_x86_64`, not
+manylinux, so it needs a host with that glibc or newer, such as Ubuntu 24.04
+or Debian 13. Take it only from the successful run on `main` (or a manually
+started run) for the exact commit being released, never from a pull request's
+run, which builds a merge commit. Record the run, the artifact and the digests
+as the release runbook describes for the macOS wheel.
+
 The bundle contains `requirements-linux.lock`, the systemd template, reboot
 check and these instructions. Explicit native wheels are placed in `wheels/`
 and listed in RELEASE.json. Packaging rejects wrong-platform and non-Postern
 wheel names and symlink inputs. Python-only releases need no native wheel.
-CI's `rust-progress-linux` job builds and tests the native package but does
-not upload a wheel yet. Publishing one and checking it against the host remain
-release-owner work.
+The wheel is not published with a release yet. Publishing it and checking it
+against the host remain release-owner work.

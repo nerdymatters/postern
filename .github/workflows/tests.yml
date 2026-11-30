@@ -393,7 +393,9 @@ jobs:
         run: python -m pytest tests -q
 
   rust-progress-linux:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: the retained wheel links against this image's glibc, so a newer image would
+    # raise the oldest host the wheel runs on without anyone deciding it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       matrix:
@@ -411,8 +413,18 @@ jobs:
         run: |
           rustup toolchain install 1.98.1 --profile minimal
           python -m pip install ".[test]"
-          python -m pip install --no-deps ./native/progress
+          python -m pip wheel --no-deps ./native/progress --wheel-dir "$RUNNER_TEMP/native-wheels"
+          python -m pip install --no-deps "$RUNNER_TEMP"/native-wheels/*.whl
           python -m pytest tests/native -q
+      - name: Retain the tested Linux native wheel
+        # One copy: the wheel is abi3, so both matrix entries build the same file name.
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: progress-native-linux-x86_64
+          path: ${{ runner.temp }}/native-wheels/*.whl
+          if-no-files-found: error
+          retention-days: 14
 
   spa:
     runs-on: ubuntu-latest
