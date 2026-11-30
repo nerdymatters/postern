@@ -275,15 +275,22 @@ def test_rollback_memory_breach_fails(tmp_path, monkeypatch):
     original_start = probe.Running.start
     original_memory = probe.psutil.virtual_memory
     starts = []
+    sampled = threading.Event()
+    def memory():
+        if len(starts) != 2:
+            return original_memory()
+        sampled.set()
+        return SimpleNamespace(available=512*1024**2)
     def start(app):
         starts.append(app)
         original_start(app)
         if len(starts) == 2:
-            time.sleep(.75)  # gstack-timing-ok: leave one sampling interval for the injected rollback-only memory breach.
+            # Wait until the guard has read the injected rollback-only breach. A fixed pause of one sampling
+            # interval was not always enough on a slow runner, and the breach then went unseen.
+            assert sampled.wait(30)
         return app
     monkeypatch.setattr(probe.Running, 'start', start)
-    monkeypatch.setattr(probe.psutil, 'virtual_memory', lambda: SimpleNamespace(available=512*1024**2)
-                        if len(starts) == 2 else original_memory())
+    monkeypatch.setattr(probe.psutil, 'virtual_memory', memory)
     output = tmp_path/'rollback-memory'
     with pytest.raises(AssertionError):
         probe.run(output)

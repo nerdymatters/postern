@@ -208,13 +208,19 @@ def test_database_and_event_loop_stages_are_distinct(config, store, clock, monke
                             return db.execute(*args, **kwargs)
                     return operation(DelayedConnection())
                 return operation(db)
-            result = original(query)
-            if stage == 'return_to_loop':
-                # Schedule an actual loop stall before delivering the worker result.
-                loop.call_soon_threadsafe(time.sleep, 0.08)
-            return result
+            return original(query)
         monkeypatch.setattr(service.db, 'read', instrumented)
         trace = health_trace.Trace(capture)
+        if stage == 'return_to_loop':
+            # Queue an actual loop stall once the worker's finish is recorded, never before it: the loop then runs
+            # the stall ahead of the worker's result however the two threads are scheduled. Queued from the worker
+            # before its mark, a slow runner could finish the stall first and the gap read about 0 ms.
+            record = trace.mark
+            def mark_then_stall(name):
+                record(name)
+                if name == 'worker_finished':
+                    loop.call_soon_threadsafe(time.sleep, 0.08)
+            trace.mark = mark_then_stall
         token = health_trace.CURRENT.set(trace)
         task = asyncio.create_task(service.health())
         try:
