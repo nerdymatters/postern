@@ -6,10 +6,10 @@
 
 Postern's public claims have to separate what exists from what is planned. Every line below was checked against [README.md](../../README.md) and [ROADMAP.md](../../ROADMAP.md) at v0.31.1.
 
-| Available today (open source, self-hosted) | In a closed pilot (built, not open to the public) | Planned, in roadmap order, with no dates |
+| Available today (open source, self-hosted) | Built, not open to the public | Planned, in roadmap order, with no dates |
 | --- | --- | --- |
-| A private reading room an organization runs on its own computer: documents, photos, videos and training for the people on its list | Accounts and profiles: one account, one profile, and My Posterns. New sign-ups are closed | Read-only access for AI agents an owner approves |
-| Google sign-in; the organization's own list decides who gets in and their role | Private Posterns: an owner creates a space, invites people, groups them and shares each resource with chosen people | A folder client: share a chosen folder from a connected device |
+| A private reading room an organization runs on its own computer: documents, photos, videos and training for the people on its list | Accounts and profiles: one account, one profile, and My Posterns. A closed pilot passed; new sign-ups are closed | Read-only access for AI agents an owner approves |
+| Google sign-in; the organization's own list decides who gets in and their role | Private Posterns: an owner creates a space, invites people, groups them and shares each resource with chosen people. Built and tested in isolation; not deployed | A folder client: share a chosen folder from a connected device |
 | Document pages stamped with the reader's identity and the time; the viewer's identity over videos | | Screen sharing inside a Postern, approved by the host |
 | Records of sign-ins, pages served and video playback for administrators | | Bounded compute: one computation the owner approved |
 | Chapter quizzes, a final exam, badges and a printable certificate, in English and Thai | | A hosted service, with a free tier planned and no prices set |
@@ -21,7 +21,7 @@ The copy does not claim:
 - That Postern prevents copying, screenshots, recording or leaks. Stamps discourage casual sharing; they cannot stop a screenshot.
 - That it is secure, unhackable or certified.
 - That a served page or a played video proves it was read, watched or understood.
-- That sign-up is open, or that pilot features are available to everyone.
+- That sign-up is open, or that accounts and private Posterns are available to everyone.
 - That Linux is supported for production.
 - Prices, customer names, logos, testimonials or user numbers.
 
@@ -52,7 +52,7 @@ Calls to action that are true today: "Get it on GitHub" for self-hosting, and "S
 - **Headline:** Everything shared with you, in one place.
 - **Sub-line:** One Google sign-in opens My Posterns: every private space you were invited to, with its documents, videos and training.
 - **Who it wins:** people invited into several Posterns, and the owners who invite them.
-- **Risk:** accounts, My Posterns and private Posterns are in a closed pilot with sign-ups closed, so the lead promise is one most readers cannot use today.
+- **Risk:** accounts and My Posterns are in a closed pilot with sign-ups closed, and private Posterns are not deployed, so the lead promise is one most readers cannot use today.
 
 #### C. People now, agents planned
 
@@ -63,7 +63,7 @@ Calls to action that are true today: "Get it on GitHub" for self-hosting, and "S
 
 ### Recommendation
 
-Lead with A, the door. It describes only what the self-hosted version does today, and it matches the name and the door in the logo, so the story and the brand say the same thing. B and C both lead with parts that are in a pilot or planned, so keep them for later, when those parts open.
+Lead with A, the door. It describes only what the self-hosted version does today, and it matches the name and the door in the logo, so the story and the brand say the same thing. B and C both lead with parts that are not open yet or only planned, so keep them for later, when those parts open.
 
 ## Landing page copy
 
@@ -79,7 +79,7 @@ Buttons: **Get it on GitHub** (main) · **Sign in**
 
 Alternates:
 
-- B: **Everything shared with you, in one place.** One Google sign-in opens My Posterns: every private space you were invited to, with its documents, videos and training. *(Closed pilot. Use only once it opens.)*
+- B: **Everything shared with you, in one place.** One Google sign-in opens My Posterns: every private space you were invited to, with its documents, videos and training. *(Not open to the public yet. Use only once it opens.)*
 - C: **For your people today. AI agents: planned.** Run a private reading room for documents, videos and training today. Planned: read-only access for AI agents you approve.
 
 *Picture: the 1280 px Workbench view of a training home with sample content, left sidebar, cobalt main button; the logo's door is the only green.*
@@ -125,10 +125,10 @@ Button: **Get it on GitHub** · github.com/nerdymatters/postern
 
 ### What exists, and what is coming
 
-| Available today | In a closed pilot | Planned |
+| Available today | Built, not open yet | Planned |
 | --- | --- | --- |
-| Self-hosted reading room | Accounts and profiles: one account, one profile, My Posterns | 1\. Read-only access for AI agents you approve |
-| Google sign-in; your list sets who gets in and their role | Private Posterns: create a space, invite and group people, share each resource with chosen people | 2\. A folder client: share a chosen folder from a connected device |
+| Self-hosted reading room | Accounts and profiles: one account, one profile, My Posterns (closed pilot) | 1\. Read-only access for AI agents you approve |
+| Google sign-in; your list sets who gets in and their role | Private Posterns: create a space, invite and group people, share each resource with chosen people (not deployed yet) | 2\. A folder client: share a chosen folder from a connected device |
 | Stamped page pictures; identity over videos | New sign-ups are closed | 3\. Screen sharing inside a Postern, approved by the host |
 | Records of sign-ins, pages served and video playback |  | 4\. Bounded compute: one computation the owner approved |
 | Quizzes, final exam, badges and certificate, in English and Thai |  | 5\. A hosted service, with a free tier planned |
@@ -189,7 +189,7 @@ What it does not do: stamps discourage casual sharing, but they do not stop scre
 
 Postern runs on a Mac today. We are rehearsing Linux, and it is not yet supported for production.
 
-Accounts, profiles and private Posterns are built and in a closed pilot. New sign-ups are closed. After that comes what is planned, in this order and with no dates: read-only access for AI agents you approve, a folder client, screen sharing approved by the host, bounded compute, and a hosted service with a free tier planned.
+Accounts and profiles are built and passed a closed pilot; new sign-ups are closed. Private Posterns are built and not deployed yet. After that comes what is planned, in this order and with no dates: read-only access for AI agents you approve, a folder client, screen sharing approved by the host, bounded compute, and a hosted service with a free tier planned.
 
 If your team needs a quiet place for its documents and training, run your own Postern. Get it on GitHub: github.com/nerdymatters/postern
 
@@ -224,4 +224,5 @@ Would you try it with a small group?
 3. **The "Sign in" button.** Accounts are in a closed pilot. Where the button leads on a public page is not decided.
 4. **Pictures.** The landing page mock-up uses design mock-ups, including closed-pilot screens. A published page needs real screenshots of what is shipped.
 5. **Thai.** Any Thai on the page needs a native reader.
-6. **Claims.** [DM-03](../../ROADMAP.md#ui-design-and-marketing) rechecks every claim against the product on the day of publishing, because the three columns above change as work lands.
+6. **The middle column.** The drawn landing page labels it "In a closed pilot" and lists private Posterns there. Only accounts and profiles have been piloted; private Posterns are built and not deployed. The copy in this document is corrected; the picture is not.
+7. **Claims.** [DM-03](../../ROADMAP.md#ui-design-and-marketing) rechecks every claim against the product on the day of publishing, because the three columns above change as work lands.

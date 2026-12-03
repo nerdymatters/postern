@@ -360,7 +360,8 @@ outputs guide implementation in this repository. This track runs alongside M1.
   of them and the landing page; three were drawn by hand from the same colors
   and type. The [design record](docs/designs/ui-direction.md) holds the
   decisions, colors, type and font licenses, the parts to build, what needs new
-  server work, and the known errors in the mock-ups. The boards are mock-ups
+  server work, and the known errors in the mock-ups
+  ([PR #50](https://github.com/nerdymatters/postern/pull/50)). The boards are mock-ups
   with sample content and are kept outside the repository; DM-03 settles each
   screen as it is built.
 - [ ] **DM-02** Use Ploy.ai to develop positioning, landing-page concepts and
@@ -369,7 +370,7 @@ outputs guide implementation in this repository. This track runs alongside M1.
   **Drafted Dec 3, 2026:** three positioning options, landing page copy and a
   drawn landing page for the first option, and launch copy, in the
   [drafts](docs/designs/positioning-and-launch-copy.md). The copy keeps
-  "available today", "in a closed pilot" and "planned" apart and says that AI
+  "available today", "built but not open" and "planned" apart and says that AI
   agent access is planned, with no date. Still open: the owner's choice of
   positioning, when to announce, where "Sign in" leads on a public page, and
   real screenshots in place of the mock-up pictures.
