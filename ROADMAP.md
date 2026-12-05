@@ -61,7 +61,7 @@ described in [Architecture](docs/architecture.md).
 | M1 Accounts and profiles | Production pilot passed; registration closed | M0 launch checks before release |
 | Rust server migration | P1; RS-07 done Nov 16: the pilot check passed, v0.30.0 selects Rust at a fresh macOS install with the verified wheel, and v0.30.1 serves production from Rust under the watchdog; Python remains the code default and the Linux selection | RS-08–RS-09 after Linux support and M2 content |
 | Linux support | Next: LX-01 done, so conversions run under bubblewrap and CI runs the full suite on Ubuntu; LX-02's host layer shipped in v0.27.0 and was rehearsed in a Debian 13 systemd container; the first real-host run passed on the project's physical Linux standby host on Nov 29 (v0.31.1), after it found a conversion bug on btrfs | The same run on a Debian or Ubuntu host, and the Rust fallback there, before a Linux host serves production |
-| UI design and marketing | DM-01 done Dec 3: the Workbench direction is chosen and the screens are drawn as mock-ups; DM-02 drafted, waiting for the owner's choice of positioning; DM-03 not started | Product direction and current user flows |
+| UI design and marketing | DM-01 done Dec 3: the Workbench direction is chosen and the screens are drawn as mock-ups; DM-02 drafted, option A chosen Dec 5, launch waits for the open pilot; DM-03 not started | Product direction and current user flows |
 | M2 Private spaces and resource catalog | Isolated metadata/onboarding and opt-in content implemented; migration and hosting pending | M1 identity and access boundaries |
 | M3 Read-only agent access | Later | M2 resource API and permissions |
 | M4 Rust folder client | Later | M2 resource API and permissions |
@@ -371,8 +371,10 @@ outputs guide implementation in this repository. This track runs alongside M1.
   drawn landing page for the first option, and launch copy, in the
   [drafts](docs/designs/positioning-and-launch-copy.md). The copy keeps
   "available today", "built but not open" and "planned" apart and says that AI
-  agent access is planned, with no date. Still open: the owner's choice of
-  positioning, when to announce, where "Sign in" leads on a public page, and
+  agent access is planned, with no date. **Dec 5, 2026:** the owner chose
+  option A and decided to announce when sign-up opens, with "Try the open
+  pilot" and "Sign in" leading to an open pilot at `pilot.postern.fyi`. Still
+  open: the open pilot itself, launch-day copy that says what it offers, and
   real screenshots in place of the mock-up pictures.
 - [ ] **DM-03** Bring the selected designs and copy into Postern. Verify mobile
   and keyboard usability, profile visibility, private-space access behavior and

@@ -169,7 +169,7 @@ A Postern card has only a title and the person's role to show. A cover, an owner
 - **Training home.** Its sample data disagrees with itself: the quiz trail shows a chapter passed that the contents show unfinished.
 - **Staff progress.** One sample person has 2 of 9 quizzes passed and a certificate, which cannot happen.
 - **The administrator's posts.** "Category" is drawn as a list to choose from; today it is free text. Archiving is drawn with a main-color confirm button while removing a member uses the red-text button. Pick one treatment for actions that take access away.
-- **Landing page.** Its app pictures are these mock-ups, including closed-pilot screens. A published page needs real screenshots of what is shipped. Its door picture uses the roles of private Posterns, which are not deployed. Its middle column reads "In a closed pilot" and lists private Posterns, although only accounts and profiles have been piloted. Its quiz buttons are dark where the app boards use green.
+- **Landing page.** Its app pictures are these mock-ups, including closed-pilot screens. A published page needs real screenshots of what is shipped. Its door picture uses the roles of private Posterns, which are not deployed. Its middle column reads "In a closed pilot" and lists private Posterns, although only accounts and profiles have been piloted. Its quiz buttons are dark where the app boards use green. Its main button is "Get it on GitHub"; since the owner's [December 5 decision](positioning-and-launch-copy.md#owner-decisions-december-5-2026) the main button is "Try the open pilot".
 - **Sample content.** Names, account IDs, invitation rows and Postern titles are made up.
 
 ## What DM-03 must check

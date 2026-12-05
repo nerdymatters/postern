@@ -1,6 +1,6 @@
 # Positioning, landing page copy and launch copy
 
-**DM-02 drafts, December 3, 2026. Drafted in [Ploy.ai](https://ploy.ai/) from the facts below and checked against the README and the roadmap. The owner has not yet chosen a positioning or approved the copy, and nothing here is published.** The landing page was drawn in the [Workbench direction](ui-direction.md) using option A.
+**DM-02 drafts, December 3, 2026. Drafted in [Ploy.ai](https://ploy.ai/) from the facts below and checked against the README and the roadmap. On December 5, 2026 the owner chose option A and decided to announce when sign-up opens, with an open pilot behind the buttons ([decisions](#owner-decisions-december-5-2026)). The copy is not approved yet, and nothing here is published.** The landing page was drawn in the [Workbench direction](ui-direction.md) using option A.
 
 ## Facts the copy must keep apart
 
@@ -25,7 +25,7 @@ The copy does not claim:
 - That Linux is supported for production.
 - Prices, customer names, logos, testimonials or user numbers.
 
-Calls to action that are true today: "Get it on GitHub" for self-hosting, and "Sign in" for people who already have an account.
+Calls to action that are true today: "Get it on GitHub" for self-hosting, and "Sign in" for people who already have an account. The landing page is published only when sign-up opens; from that day "Try the open pilot" and "Sign in" lead to the open pilot.
 
 ## Positioning
 
@@ -65,6 +65,8 @@ Calls to action that are true today: "Get it on GitHub" for self-hosting, and "S
 
 Lead with A, the door. It describes only what the self-hosted version does today, and it matches the name and the door in the logo, so the story and the brand say the same thing. B and C both lead with parts that are not open yet or only planned, so keep them for later, when those parts open.
 
+**Chosen on December 5, 2026: A.**
+
 ## Landing page copy
 
 Option A, section by section in page order, under 600 words. The *Picture* lines are layout notes for the Workbench direction.
@@ -73,9 +75,13 @@ Option A, section by section in page order, under 600 words. The *Picture* lines
 
 **Your documents. Your list decides who gets in.**
 
-Postern is an open-source reading room you run yourself. Only the people on your list get in to read, watch and train.
+Postern is an open-source reading room. Run it yourself, or try the open pilot. Only the people on your list get in to read, watch and train.
 
-Buttons: **Get it on GitHub** (main) · **Sign in**
+Buttons: **Try the open pilot** (main, opens the pilot's sign-up page) · **Get it on GitHub**
+
+Under the buttons: *The open pilot runs on a single machine and may sometimes be down.*
+
+Top bar: **Sign in**, which opens the pilot's sign-in page.
 
 Alternates:
 
@@ -219,10 +225,16 @@ Would you try it with a small group?
 
 ## Open before any of this is published
 
-1. **Positioning.** The owner has not chosen between options A, B and C. The landing page was drawn with A. B fits the day sign-up opens.
-2. **When to announce.** The repository has been public since Oct 26, 2026, so the announcement cannot say it is being published today. Decide whether it goes out now, or later with accounts opening.
-3. **The "Sign in" button.** Accounts are in a closed pilot. Where the button leads on a public page is not decided.
-4. **Pictures.** The landing page mock-up uses design mock-ups, including closed-pilot screens. A published page needs real screenshots of what is shipped.
-5. **Thai.** Any Thai on the page needs a native reader.
-6. **The middle column.** The drawn landing page labels it "In a closed pilot" and lists private Posterns there. Only accounts and profiles have been piloted; private Posterns are built and not deployed. The copy in this document is corrected; the picture is not.
-7. **Claims.** [DM-03](../../ROADMAP.md#ui-design-and-marketing) rechecks every claim against the product on the day of publishing, because the three columns above change as work lands.
+### Owner decisions, December 5, 2026
+
+- **Positioning:** option A, the door.
+- **When to announce:** when sign-up opens. The repository has been public since Oct 26, 2026, so the announcement does not say the code is being published that day. The landing page goes up on the same day as the announcement.
+- **Where the buttons lead:** to an open pilot at `pilot.postern.fyi`. "Try the open pilot" is the main button and opens its sign-up page; "Get it on GitHub" is the second button; "Sign in" sits in the top bar and the footer and opens the pilot's sign-in page. A line under the buttons says the pilot runs on a single machine and may sometimes be down.
+
+### Still open
+
+1. **The open pilot.** It is not running yet. Its plan settles where it runs, what it offers and how many sign-ups it takes. On launch day, rewrite every line that says sign-up is closed (the facts table, "Can I sign up?", the announcement's last two paragraphs and the short descriptions) to say what the pilot actually offers.
+2. **Pictures.** The landing page mock-up uses design mock-ups, including closed-pilot screens. A published page needs real screenshots of what is shipped.
+3. **Thai.** Any Thai on the page needs a native reader.
+4. **The middle column.** The drawn landing page labels it "In a closed pilot" and lists private Posterns there. Only accounts and profiles have been piloted; private Posterns are built and not deployed. The copy in this document is corrected; the picture is not.
+5. **Claims.** [DM-03](../../ROADMAP.md#ui-design-and-marketing) rechecks every claim against the product on the day of publishing, because the three columns above change as work lands.
