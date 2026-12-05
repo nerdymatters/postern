@@ -36,18 +36,18 @@ def store(tmp_path, allowlist):
     return store
 
 
-async def _stop_background(service):
-    loops = [t for t in service.tasks if 'background_loop' in t.get_coro().__qualname__]
-    for task in loops:
-        task.cancel()
-    await asyncio.gather(*loops, return_exceptions=True)
+@pytest.fixture(autouse=True)
+def pause_worker(monkeypatch):
+    """Paused before any app starts, not stopped after: a worker stopped after startup could already have
+    exported the startup allowlist events as a batch of their own, so a test would see two batches, not one."""
+    async def paused(_service):
+        await asyncio.Event().wait()
+    monkeypatch.setattr(Service, 'background_loop', paused)
 
 
 @pytest.fixture
 def steps(client):
     """Publication and export are stepped by hand; the three-second loop would otherwise set the timing."""
-    client.portal.call(_stop_background, client.service)
-
     def step(coroutine, times=1):
         for _ in range(times):
             client.portal.call(coroutine)
