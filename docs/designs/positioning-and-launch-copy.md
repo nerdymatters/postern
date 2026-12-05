@@ -233,7 +233,7 @@ Would you try it with a small group?
 
 ### Still open
 
-1. **The open pilot.** It is not running yet. Its plan settles where it runs, what it offers and how many sign-ups it takes. On launch day, rewrite every line that says sign-up is closed (the facts table, "Can I sign up?", the announcement's last two paragraphs and the short descriptions) to say what the pilot actually offers.
+1. **The open pilot.** It is not running yet. Its plan settles where it runs, what it offers and how many sign-ups it takes. On launch day, rewrite every line that says sign-up is closed (the facts table, the list of what the copy does not claim, the landing page's "What exists, and what is coming" table, "Can I sign up?" and the announcement's last two paragraphs) to say what the pilot actually offers.
 2. **Pictures.** The landing page mock-up uses design mock-ups, including closed-pilot screens. A published page needs real screenshots of what is shipped.
 3. **Thai.** Any Thai on the page needs a native reader.
 4. **The middle column.** The drawn landing page labels it "In a closed pilot" and lists private Posterns there. Only accounts and profiles have been piloted; private Posterns are built and not deployed. The copy in this document is corrected; the picture is not.

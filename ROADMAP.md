@@ -20,10 +20,11 @@ described in [Architecture](docs/architecture.md).
 - **UI design and marketing:** the project owner explored the interface in
   [Ploy.ai](https://ploy.ai/) and chose the Workbench direction on Nov 29, 2026
   ([design record](docs/designs/ui-direction.md)). Positioning, landing page
-  copy and launch copy are drafted and wait for the owner's choice
-  ([drafts](docs/designs/positioning-and-launch-copy.md)). Nothing is built
-  yet; bringing the design and copy into the app is DM-03 in the parallel
-  track below.
+  copy and launch copy are drafted
+  ([drafts](docs/designs/positioning-and-launch-copy.md)); the owner chose
+  positioning A on Dec 5, 2026, and the launch waits for the open pilot.
+  Nothing is built yet; bringing the design and copy into the app is DM-03 in
+  the parallel track below.
 - **Product vocabulary:** each private resource space is a **Postern**. The
   navigation label is **Posterns**, the dashboard is **My Posterns**, and
   **Profile** remains the separate place for a person's identity.
