@@ -63,6 +63,8 @@ For separate web hosting, set `VITE_POSTERN_API` to your HTTPS API origin in you
 - [Optional accounts and profiles](docs/accounts.md)
 - [Private Posterns: M2 contract](docs/private-spaces.md) (isolated metadata/onboarding and opt-in content implemented; migration and hosting pending)
 - [Multi-Postern storage evaluation](docs/designs/storage.md) (local experiment; migration pending)
+- [Interface direction: Workbench](docs/designs/ui-direction.md) (design record; nothing built yet)
+- [Positioning and launch copy](docs/designs/positioning-and-launch-copy.md) (drafts; not published)
 - [Ownership transfer](docs/runbooks/ownership-transfer.md) (explicit recipient acceptance; verified in isolation)
 - [Membership management](docs/runbooks/membership-management.md) (isolated APIs and browser controls; not deployed)
 - [Space creation and invitation acceptance](docs/runbooks/space-onboarding.md) (isolated APIs and browser flow; not deployed)
