@@ -17,9 +17,14 @@ described in [Architecture](docs/architecture.md).
 - **Hosting boundary:** managed cloud signup/account orchestration and future
   billing remain private and separate from the existing resource host. Define
   the reusable open-source interfaces and package boundaries before coding.
-- **UI design and marketing:** the project owner will use [Ploy.ai](https://ploy.ai/)
-  to develop Postern's interface direction and marketing. Selected designs and
-  copy feed into implementation through the parallel track below.
+- **UI design and marketing:** the project owner explored the interface in
+  [Ploy.ai](https://ploy.ai/) and chose the Workbench direction on Nov 29, 2026
+  ([design record](docs/designs/ui-direction.md)). Positioning, landing page
+  copy and launch copy are drafted
+  ([drafts](docs/designs/positioning-and-launch-copy.md)); the owner chose
+  positioning A on Dec 5, 2026, and the launch waits for the open pilot.
+  Nothing is built yet; bringing the design and copy into the app is DM-03 in
+  the parallel track below.
 - **Product vocabulary:** each private resource space is a **Postern**. The
   navigation label is **Posterns**, the dashboard is **My Posterns**, and
   **Profile** remains the separate place for a person's identity.
@@ -57,7 +62,7 @@ described in [Architecture](docs/architecture.md).
 | M1 Accounts and profiles | Production pilot passed; registration closed | M0 launch checks before release |
 | Rust server migration | P1; RS-07 done Nov 16: the pilot check passed, v0.30.0 selects Rust at a fresh macOS install with the verified wheel, and v0.30.1 serves production from Rust under the watchdog; Python remains the code default and the Linux selection | RS-08–RS-09 after Linux support and M2 content |
 | Linux support | Next: LX-01 done, so conversions run under bubblewrap and CI runs the full suite on Ubuntu; LX-02's host layer shipped in v0.27.0 and was rehearsed in a Debian 13 systemd container; the first real-host run passed on the project's physical Linux standby host on Nov 29 (v0.31.1), after it found a conversion bug on btrfs | The same run on a Debian or Ubuntu host, and the Rust fallback there, before a Linux host serves production |
-| UI design and marketing | Planned with Ploy.ai; parallel with M1 | Product direction and current user flows |
+| UI design and marketing | DM-01 done Dec 3: the Workbench direction is chosen and the screens are drawn as mock-ups; DM-02 drafted, option A chosen Dec 5, launch waits for the open pilot; DM-03 not started | Product direction and current user flows |
 | M2 Private spaces and resource catalog | Isolated metadata/onboarding and opt-in content implemented; migration and hosting pending | M1 identity and access boundaries |
 | M3 Read-only agent access | Later | M2 resource API and permissions |
 | M4 Rust folder client | Later | M2 resource API and permissions |
@@ -342,15 +347,45 @@ Linux build.
 hub. The project owner leads exploration in [Ploy.ai](https://ploy.ai/); selected
 outputs guide implementation in this repository. This track runs alongside M1.
 
-- [ ] **DM-01** Use Ploy.ai to explore the visual direction and key UI flows,
+- [x] **DM-01** Use Ploy.ai to explore the visual direction and key UI flows,
   starting with sign-in, profiles and My Posterns. Include mobile layouts and
   the invited-member and no-access states.
+  Done Dec 3, 2026. Ploy drew three directions and the owner chose Workbench on
+  Nov 29: minimal, cool greys, one cobalt accent, mono labels and a left
+  sidebar on a laptop. The owner also decided that each role chip has its own
+  color, that the second-language line is a setting an administrator turns off
+  or changes, and that a profile has a picture and a cover. Sixteen boards
+  cover sign-in, My Posterns, profiles, the invited-member flow and six
+  no-access states, and go on to the training, administrator and owner
+  screens, each at phone and laptop width with a dark view. Ploy drew thirteen
+  of them and the landing page; three were drawn by hand from the same colors
+  and type. The [design record](docs/designs/ui-direction.md) holds the
+  decisions, colors, type and font licenses, the parts to build, what needs new
+  server work, and the known errors in the mock-ups
+  ([PR #50](https://github.com/nerdymatters/postern/pull/50)). The boards are mock-ups
+  with sample content and are kept outside the repository; DM-03 settles each
+  screen as it is built.
 - [ ] **DM-02** Use Ploy.ai to develop positioning, landing-page concepts and
   launch copy for sharing resources with people and AI agents. Distinguish
   available capabilities from the roadmap's future milestones.
+  **Drafted Dec 3, 2026:** three positioning options, landing page copy and a
+  drawn landing page for the first option, and launch copy, in the
+  [drafts](docs/designs/positioning-and-launch-copy.md). The copy keeps
+  "available today", "built but not open" and "planned" apart and says that AI
+  agent access is planned, with no date. **Dec 5, 2026:** the owner chose
+  option A and decided to announce when sign-up opens, with "Try the open
+  pilot" and "Sign in" leading to an open pilot at `pilot.postern.fyi`. Still
+  open: the open pilot itself, launch-day copy that says what it offers, and
+  real screenshots in place of the mock-up pictures. Options B and C wait for
+  the parts they promise: revisit B when sign-up is open and private Posterns
+  are deployed, and C when M3 ships. Rewrite both then toward the direction the
+  owner confirmed on Dec 5, 2026: one door through which people and AI agents
+  reach what an organization shares with them.
 - [ ] **DM-03** Bring the selected designs and copy into Postern. Verify mobile
   and keyboard usability, profile visibility, private-space access behavior and
   the accuracy of public product claims before publishing.
+  Inputs are the design record and the drafts above. The record lists what to
+  check and which parts of the design need new server work first.
 
 ## M0 Launch preparation
 
