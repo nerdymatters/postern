@@ -376,7 +376,11 @@ outputs guide implementation in this repository. This track runs alongside M1.
   option A and decided to announce when sign-up opens, with "Try the open
   pilot" and "Sign in" leading to an open pilot at `pilot.postern.fyi`. Still
   open: the open pilot itself, launch-day copy that says what it offers, and
-  real screenshots in place of the mock-up pictures.
+  real screenshots in place of the mock-up pictures. Options B and C wait for
+  the parts they promise: revisit B when sign-up is open and private Posterns
+  are deployed, and C when M3 ships. Rewrite both then toward the direction the
+  owner confirmed on Dec 5, 2026: one door through which people and AI agents
+  reach what an organization shares with them.
 - [ ] **DM-03** Bring the selected designs and copy into Postern. Verify mobile
   and keyboard usability, profile visibility, private-space access behavior and
   the accuracy of public product claims before publishing.

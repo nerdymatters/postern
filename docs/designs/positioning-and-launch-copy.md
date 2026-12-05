@@ -238,3 +238,4 @@ Would you try it with a small group?
 3. **Thai.** Any Thai on the page needs a native reader.
 4. **The middle column.** The drawn landing page labels it "In a closed pilot" and lists private Posterns there. Only accounts and profiles have been piloted; private Posterns are built and not deployed. The copy in this document is corrected; the picture is not.
 5. **Claims.** [DM-03](../../ROADMAP.md#ui-design-and-marketing) rechecks every claim against the product on the day of publishing, because the three columns above change as work lands.
+6. **Options B and C.** They wait for the parts they promise. Revisit B when sign-up is open and private Posterns are deployed, and C when [M3](../../ROADMAP.md#m3-read-only-agent-access) ships. On December 5, 2026 the owner confirmed the direction of one door through which people and AI agents reach what an organization shares with them; rewrite B and C toward it when they are revisited.
