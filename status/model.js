@@ -10,8 +10,16 @@ export const SERVICES = [
   { id: 'watchdog', name: 'Health watchdog', group: 'Office agents' },
   { id: 'tunnel', name: 'Dedicated tunnel agent', group: 'Office agents' },
   { id: 'dedicated', name: 'Secondary connection', group: 'Connection recovery', required: false },
+  // A separate open pilot, listed only when configured. It never determines overall (Office) availability.
+  { id: 'pilot-website', name: 'Open pilot website', group: 'Open pilot', required: false, pilot: true },
+  { id: 'pilot-accounts', name: 'Open pilot sign-in', group: 'Open pilot', required: false, pilot: true },
+  { id: 'pilot-api', name: 'Open pilot content service', group: 'Open pilot', required: false, pilot: true },
+  { id: 'pilot-machine', name: 'Open pilot machine', group: 'Open pilot agents', required: false, pilot: true },
+  { id: 'pilot-guard', name: 'Open pilot memory guard', group: 'Open pilot agents', required: false, pilot: true },
+  { id: 'pilot-backup', name: 'Open pilot backup', group: 'Open pilot agents', required: false, pilot: true },
 ]
 export const AGENTS = SERVICES.filter(s => s.group === 'Office agents').map(s => s.id)
+export const PILOT_AGENTS = SERVICES.filter(s => s.group === 'Open pilot agents').map(s => s.id)
 export const STATES = ['operational', 'degraded', 'outage', 'unknown']
 export const STALE_MS = 180_000
 export const HEALTH = { process: 'up', permissions: 'ready', audit: 'ready', backup: 'current', storage: 'ready' }
@@ -27,9 +35,16 @@ export function healthChecks(value, now) {
   }))
 }
 
-export function publicStatus(rows, now) {
+/** The open pilot's native services: accounts answers {status:'ok'}, resources {ready:true}. Nothing else is green. */
+export function nativeHealth(id, value, now) {
+  const ok = id === 'pilot-accounts' ? value?.status === 'ok' : id === 'pilot-api' ? value?.ready === true : false
+  if (!ok) throw new Error('Invalid native health response')
+  return [{ id, state: 'operational', checked_at: now }]
+}
+
+export function publicStatus(rows, now, pilot = false) {
   const byId = new Map(rows.map(r => [r.id, r]))
-  const services = SERVICES.map(service => {
+  const services = SERVICES.filter(service => pilot || !service.pilot).map(service => {
     const row = byId.get(service.id)
     const fresh = row && row.checked_at <= now + 15_000 && now - row.checked_at < STALE_MS
     return { ...service, state: fresh && STATES.includes(row.state) ? row.state : 'unknown',
@@ -40,16 +55,16 @@ export function publicStatus(rows, now) {
   return { overall, generated_at: now, stale_after_ms: STALE_MS, services }
 }
 
-export function parseHeartbeat(body, now) {
+export function parseHeartbeat(body, now, agents = AGENTS) {
   if (!body || !Number.isSafeInteger(body.sent_at) || body.sent_at > now + 15_000 || now - body.sent_at > 90_000) {
     throw new Error('Heartbeat timestamp is missing or stale')
   }
   if (!body.agents || typeof body.agents !== 'object' || Array.isArray(body.agents)
-      || Object.keys(body.agents).length !== AGENTS.length
-      || AGENTS.some(id => !['operational', 'outage', 'unknown'].includes(body.agents[id]))) {
+      || Object.keys(body.agents).length !== agents.length
+      || agents.some(id => !['operational', 'outage', 'unknown'].includes(body.agents[id]))) {
     throw new Error('Invalid agent states')
   }
-  return AGENTS.map(id => ({ id, state: body.agents[id], checked_at: Math.min(now, body.sent_at) }))
+  return agents.map(id => ({ id, state: body.agents[id], checked_at: Math.min(now, body.sent_at) }))
 }
 
 export async function saveChecks(db, checks) {

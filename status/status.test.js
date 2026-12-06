@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
 import { Database } from 'bun:sqlite'
 import { readFileSync } from 'node:fs'
-import { AGENTS, SERVICES, HEALTH, STALE_MS, healthChecks, publicStatus, parseHeartbeat, saveChecks } from './model.js'
+import { AGENTS, PILOT_AGENTS, SERVICES, HEALTH, STALE_MS, healthChecks, nativeHealth, publicStatus, parseHeartbeat, saveChecks } from './model.js'
 import { handle, probe, scheduled } from './worker.js'
 import { targets } from './config.js'
 
@@ -167,4 +167,79 @@ test('configured probe settings are used and page links reject scripts and escap
   const html = await response.text()
   expect(html).toContain('&amp;b=2')
   expect(html).not.toContain('href="https://example.invalid/?a=\'')
+})
+
+
+const PILOT = { PILOT_WEBSITE_URL: 'https://pilot.example.invalid/', PILOT_ACCOUNTS_HEALTH_URL: 'https://pilot-accounts.example.invalid/health',
+  PILOT_API_HEALTH_URL: 'https://pilot-api.example.invalid/health/native' }
+
+test('open pilot rows appear only when configured and never change overall availability', () => {
+  const office = SERVICES.filter(s => !s.pilot)
+  expect(publicStatus([], now).services.map(s => s.id)).toEqual(office.map(s => s.id))
+  expect(targets({ PILOT_ACCOUNTS_HEALTH_URL: PILOT.PILOT_ACCOUNTS_HEALTH_URL })).not.toHaveProperty('pilot-accounts')
+  expect(Object.keys(targets(PILOT))).toEqual(['website', 'api', 'dedicated', 'pilot-website', 'pilot-accounts', 'pilot-api'])
+  const rows = SERVICES.map(s => ({ id: s.id, state: s.pilot ? 'outage' : 'operational', checked_at: now }))
+  const shown = publicStatus(rows, now, true)
+  expect(shown.services.filter(s => s.pilot).every(s => s.state === 'outage' && s.required === false)).toBe(true)
+  expect(shown.overall).toBe('operational')
+  expect(publicStatus(rows, now, false).services.some(s => s.pilot)).toBe(false)
+  expect(AGENTS).not.toContain('pilot-guard')
+  expect(PILOT_AGENTS).toEqual(['pilot-machine', 'pilot-guard', 'pilot-backup'])
+})
+
+test('native health: sign-in needs {status:"ok"}, content needs {ready:true}; Office health is not green for either', async () => {
+  expect(nativeHealth('pilot-accounts', { status: 'ok' }, now)).toEqual([{ id: 'pilot-accounts', state: 'operational', checked_at: now }])
+  expect(nativeHealth('pilot-api', { ready: true, content: 'synthetic', training: 'protected-history' }, now)[0].state).toBe('operational')
+  for (const [id, body] of [['pilot-accounts', { ready: true }], ['pilot-api', { status: 'ok' }], ['pilot-api', { ready: 'true' }],
+    ['pilot-api', HEALTH], ['pilot-accounts', HEALTH], ['pilot-api', null]]) expect(() => nativeHealth(id, body, now)).toThrow()
+  const probeWith = (id, response) => probe(id, 'https://pilot.example.invalid/health', now, async () => response)
+  expect((await probeWith('pilot-api', Response.json({ ready: true })))).toEqual([{ id: 'pilot-api', state: 'operational', checked_at: now }])
+  for (const response of [Response.json({ ready: false }, { status: 503 }), Response.json({ ready: false }), new Response('<html>tunnel</html>', { status: 530 }),
+    new Response('', { status: 302 }), Response.json(HEALTH)]) {
+    expect(await probeWith('pilot-api', response)).toEqual([{ id: 'pilot-api', state: 'outage', checked_at: now }])
+  }
+  expect((await probeWith('pilot-accounts', Response.json({ status: 'ok' })))[0].state).toBe('operational')
+})
+
+test('scheduled checks probe pilot targets only when the pilot is configured', async () => {
+  const seen = [], DB = database()
+  const html = '<div id="root"></div><script type="module" src="/assets/app.js"></script>'
+  const fetcher = async url => {
+    seen.push(url)
+    if (url.endsWith('/assets/app.js')) return new Response('console.log(1)', { headers: { 'Content-Type': 'text/javascript' } })
+    if (url.startsWith('https://pilot.example.invalid')) return new Response(html)
+    return Response.json(url.includes('pilot-accounts') ? { status: 'ok' } : { ready: true })
+  }
+  await scheduled({ DB, PILOT_ACCOUNTS_HEALTH_URL: PILOT.PILOT_ACCOUNTS_HEALTH_URL, PILOT_API_HEALTH_URL: PILOT.PILOT_API_HEALTH_URL }, fetcher)
+  expect(seen).toEqual([])
+  expect((await DB.prepare("SELECT * FROM checks WHERE id LIKE 'pilot-%'").all()).results).toHaveLength(0)
+  await scheduled({ DB, ...PILOT }, fetcher)
+  expect(seen.sort()).toEqual(['https://pilot-accounts.example.invalid/health', 'https://pilot-api.example.invalid/health/native',
+    'https://pilot.example.invalid/', 'https://pilot.example.invalid/assets/app.js'])
+  const rows = (await DB.prepare("SELECT * FROM checks WHERE id LIKE 'pilot-%'").all()).results
+  expect(rows.map(r => [r.id, r.state]).sort()).toEqual([['pilot-accounts', 'operational'], ['pilot-api', 'operational'], ['pilot-website', 'operational']])
+  const status = await (await handle(new Request('https://status.example/api/status'), { DB, ...PILOT })).json()
+  expect(status.services.find(s => s.id === 'pilot-api').state).toBe('operational')
+  const office = await (await handle(new Request('https://status.example/api/status'), { DB })).json()
+  expect(office.services.some(s => s.pilot)).toBe(false)
+  expect(office.changes.some(c => c.service.startsWith('pilot-'))).toBe(false)
+})
+
+test('the pilot heartbeat has its own secret and can write only pilot agents', async () => {
+  const office = 'office-only-'.repeat(4), pilot = 'pilot-only-'.repeat(4)
+  const beat = (path, token, agents) => new Request('https://status.example' + path, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ sent_at: Date.now(), agents: Object.fromEntries(agents.map(id => [id, 'operational'])) }) })
+  const DB = database(), env = { DB, ...PILOT, HEARTBEAT_TOKEN: office, PILOT_HEARTBEAT_TOKEN: pilot }
+  expect((await handle(beat('/api/pilot/heartbeat', office, PILOT_AGENTS), env)).status).toBe(401)
+  expect((await handle(beat('/api/heartbeat', pilot, AGENTS), env)).status).toBe(401)
+  expect((await handle(beat('/api/pilot/heartbeat', pilot, AGENTS), env)).status).toBe(400)
+  expect((await handle(beat('/api/heartbeat', office, PILOT_AGENTS), env)).status).toBe(400)
+  expect((await DB.prepare('SELECT * FROM checks').all()).results).toHaveLength(0)
+  // Not configured, or sharing the Office secret: the pilot endpoint refuses everything.
+  expect((await handle(beat('/api/pilot/heartbeat', pilot, PILOT_AGENTS), { DB, HEARTBEAT_TOKEN: office, PILOT_HEARTBEAT_TOKEN: pilot })).status).toBe(401)
+  expect((await handle(beat('/api/pilot/heartbeat', office, PILOT_AGENTS), { ...env, PILOT_HEARTBEAT_TOKEN: office })).status).toBe(401)
+  expect((await handle(beat('/api/pilot/heartbeat', pilot, PILOT_AGENTS), env)).status).toBe(200)
+  const rows = (await DB.prepare('SELECT id FROM checks ORDER BY id').all()).results.map(r => r.id)
+  expect(rows).toEqual(['pilot-backup', 'pilot-guard', 'pilot-machine'])
 })

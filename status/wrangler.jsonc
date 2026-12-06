@@ -8,7 +8,10 @@
   "vars": {
     "WEBSITE_URL": "",
     "API_HEALTH_URL": "",
-    "SECONDARY_HEALTH_URL": ""
+    "SECONDARY_HEALTH_URL": "",
+    "PILOT_WEBSITE_URL": "",
+    "PILOT_ACCOUNTS_HEALTH_URL": "",
+    "PILOT_API_HEALTH_URL": ""
   },
   "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [{

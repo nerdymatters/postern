@@ -22,7 +22,21 @@ AGENTS = {
 }
 
 
+# A separate open pilot reports these IDs, with its own endpoint and token, instead of the Office set.
+PILOT_AGENTS = ('pilot-machine', 'pilot-guard', 'pilot-backup')
+
+
 SYSTEMD_TARGET = r'systemd/[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}\.service'
+# fresh/<minutes>m/<absolute path>: operational while the file changed within that many minutes (a backup stamp).
+FRESH_TARGET = r'fresh/([1-9][0-9]{0,4})m(/[A-Za-z0-9_./@+-]{1,1023})'
+FUTURE_SECONDS = 15
+
+
+def fresh_path(target):
+    match = re.fullmatch(FRESH_TARGET, target)
+    if not match or any(part in ('', '.', '..') for part in match[2].split('/')[1:]):
+        return None
+    return int(match[1]), match[2]
 
 
 def load_settings(path, *, sending=True):
@@ -34,9 +48,9 @@ def load_settings(path, *, sending=True):
     if not isinstance(settings, dict):
         raise ValueError('Config must be an object')
     agents = settings.get('agents', AGENTS)
-    if not isinstance(agents, dict) or set(agents) != set(AGENTS) or any(
+    if not isinstance(agents, dict) or set(agents) not in (set(AGENTS), set(PILOT_AGENTS)) or any(
         not isinstance(target, str) or not (re.fullmatch(r'(?:system|gui/\d+)/[A-Za-z0-9][A-Za-z0-9.-]{0,127}', target)
-                                           or re.fullmatch(SYSTEMD_TARGET, target))
+                                           or re.fullmatch(SYSTEMD_TARGET, target) or fresh_path(target))
         for target in agents.values()
     ):
         raise ValueError('Invalid agent targets')
@@ -53,9 +67,11 @@ def load_settings(path, *, sending=True):
     return {**settings, 'agents': agents}
 
 
-def process_state(target, runner=subprocess.run):
+def process_state(target, runner=subprocess.run, now=time.time):
     if target.startswith('systemd/'):
         return systemd_state(target, runner)
+    if target.startswith('fresh/'):
+        return fresh_state(target, now)
     try:
         result = runner(['/bin/launchctl', 'print', target], capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
@@ -83,6 +99,21 @@ def systemd_state(target, runner=subprocess.run):
     if result.returncode == 3 and state in ('inactive', 'failed', 'activating', 'deactivating', 'maintenance'):
         return 'outage'
     return 'unknown'  # A permission/manager failure or an unfamiliar response cannot prove an outage.
+
+
+def fresh_state(target, now=time.time):
+    parsed = fresh_path(target)
+    if parsed is None:
+        return 'unknown'
+    minutes, path = parsed
+    try:
+        info = os.stat(path)
+    except OSError:
+        return 'unknown'  # Missing or unreadable cannot prove the job stopped.
+    age = now() - info.st_mtime
+    if age < -FUTURE_SECONDS:
+        return 'unknown'
+    return 'operational' if age <= minutes * 60 else 'outage'
 
 
 def collect(targets=AGENTS):
