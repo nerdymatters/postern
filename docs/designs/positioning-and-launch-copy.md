@@ -223,6 +223,53 @@ Would you try it with a small group?
 
 {your name}
 
+## Launch-day versions
+
+These lines replace the "sign-up is closed" lines on the day the open pilot opens to everyone. They describe the pilot as planned on December 6, 2026. It is not running yet, so check each line against the running pilot before publishing ([DM-03](../../ROADMAP.md#ui-design-and-marketing)). What the pilot offers:
+
+- An account and profile at `pilot.postern.fyi`, by signing in with Google.
+- One shared demo Postern with sample training for a made-up café: two documents, a short video and three chapter quizzes, in English and Thai. Each chapter earns a stamp; there is no final exam or certificate.
+- Room for 150 people. No uploads, and no Postern of your own: "ask for your own" is a waitlist by email to the Terms contact.
+- It runs on a single machine and may sometimes be down. All pilot data is deleted by June 30, 2027, or 90 days after the pilot closes, whichever comes first.
+
+### Facts table, middle column
+
+| In the open pilot (`pilot.postern.fyi`) |
+| --- |
+| Accounts and profiles: one account, one profile, My Posterns |
+| A demo Postern with sample café training: documents, a video and quizzes in English and Thai |
+| Room for 150 people; a single machine, sometimes down; data deleted by June 30, 2027 |
+| Private Posterns of your own: built, not open yet; join the waitlist by email |
+
+### The copy does not claim
+
+Replace "That sign-up is open, or that accounts and private Posterns are available to everyone." with:
+
+- That the open pilot is a hosted service, has an uptime promise or keeps data past its wipe date.
+- That anyone can create their own Postern or upload files in the pilot.
+
+### What exists, and what is coming: middle column
+
+| In the open pilot |
+| --- |
+| Sign in with Google: one account, one profile, My Posterns |
+| A demo Postern: café training with quizzes in English and Thai |
+| Your own Postern: join the waitlist |
+
+### Can I sign up?
+
+**Can I sign up?** Yes, for the open pilot at pilot.postern.fyi. You join a demo Postern with sample training. The pilot has room for 150 people, runs on a single machine and deletes all its data by June 30, 2027. For a Postern of your own, email nerd@nerdymatters.com to join the waitlist. You can also run your own Postern today.
+
+### Announcement, last two paragraphs
+
+Today we are also opening a small pilot at pilot.postern.fyi. Sign in with Google and you join a demo Postern with sample training for a made-up café: two documents, a short video and three chapter quizzes, in English and Thai. The pilot has room for 150 people, runs on a single machine and may sometimes be down. All its data is deleted by June 30, 2027, or 90 days after it closes, whichever comes first. Private Posterns of your own are built and not open yet; email nerd@nerdymatters.com to join the waitlist. After that comes what is planned, in this order and with no dates: read-only access for AI agents you approve, a folder client, screen sharing approved by the host, bounded compute, and a hosted service with a free tier planned.
+
+Try the open pilot at pilot.postern.fyi, or run your own Postern: github.com/nerdymatters/postern
+
+### Launch-day short post
+
+The Postern open pilot is up at pilot.postern.fyi. Sign in with Google and try a demo Postern: sample café training with quizzes in English and Thai. Room for 150 people; data deleted by June 30, 2027. Want your own Postern? Email nerd@nerdymatters.com to join the waitlist.
+
 ## Open before any of this is published
 
 ### Owner decisions, December 5, 2026
@@ -233,7 +280,7 @@ Would you try it with a small group?
 
 ### Still open
 
-1. **The open pilot.** It is not running yet. Its plan settles where it runs, what it offers and how many sign-ups it takes. On launch day, rewrite every line that says sign-up is closed (the facts table, the list of what the copy does not claim, the landing page's "What exists, and what is coming" table, "Can I sign up?" and the announcement's last two paragraphs) to say what the pilot actually offers.
+1. **The open pilot.** It is not running yet. On launch day, swap every line that says sign-up is closed for its [launch-day version](#launch-day-versions): the facts table, the list of what the copy does not claim, the landing page's "What exists, and what is coming" table, "Can I sign up?" and the announcement's last two paragraphs. First check those versions against the running pilot.
 2. **Pictures.** The landing page mock-up uses design mock-ups, including closed-pilot screens. A published page needs real screenshots of what is shipped.
 3. **Thai.** Any Thai on the page needs a native reader.
 4. **The middle column.** The drawn landing page labels it "In a closed pilot" and lists private Posterns there. Only accounts and profiles have been piloted; private Posterns are built and not deployed. The copy in this document is corrected; the picture is not.
