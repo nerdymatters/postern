@@ -1,10 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.32.0 — Show an optional open pilot on the status page (2026-12-06)
+
+### Added
+
+- The status page can list an open pilot below the Office rows. Set `PILOT_WEBSITE_URL`, `PILOT_ACCOUNTS_HEALTH_URL` and `PILOT_API_HEALTH_URL` on the status Worker, and the page checks the pilot's website, sign-in and content service every minute and shows its machine, memory guard and backup from the pilot's heartbeat. The sign-in check passes only on `{"status":"ok"}` and the content check only on `{"ready":true}`. Pilot rows never decide overall availability. Without `PILOT_WEBSITE_URL` the page lists only the Office rows, and recent changes list only the services the page shows.
+- The pilot sends its heartbeat to its own endpoint, `/api/pilot/heartbeat`, with its own secret, `PILOT_HEARTBEAT_TOKEN`. Each endpoint accepts only its own IDs, so neither secret can change the other's rows. The pilot endpoint refuses every request while the pilot is off, its secret is unset, or its secret is the same as the Office one.
+- The heartbeat sender accepts `fresh/<minutes>m/<absolute path>` targets for a backup stamp file. The target reads operational while the file changed within that many minutes and outage once it is older. It reads unknown when the file is missing, unreadable or dated in the future. Paths with empty, `.` or `..` parts are refused. The sender also accepts the pilot's three IDs in place of the Office set, and `docs/runbooks/status.md` describes the pilot setup.
+- `docs/designs/positioning-and-launch-copy.md` has launch-day versions of every "sign-up is closed" line, for the day the open pilot opens.
 
 ### Fixed
 
 - A Linux host whose environment was made from a uv-managed interpreter can run conversions. uv records that interpreter in the environment through a link, and the sandbox mounted only the folder the link resolves to, so the converter found no standard library and the install preflight's sandbox rows failed. The sandbox now also mounts the base interpreter under the name the environment records, and only when that name resolves to the same folder.
+
+### Upgrade
+
+- Restart the API to apply the Linux sandbox fix; macOS conversions are unchanged. The database, the Python dependencies and the native wheel are unchanged, so a rollback to 0.31.1 needs no restore.
+- Deploy the status Worker to update the page. Until the pilot settings and `PILOT_HEARTBEAT_TOKEN` are set, the only visible change is the notice sentence; the Office heartbeat, its secret and its rows are unchanged.
 
 ## 0.31.1 — Finish conversions on btrfs hosts (2026-11-29)
 
