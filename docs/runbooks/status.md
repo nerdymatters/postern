@@ -226,12 +226,13 @@ rows:
 - `pilot-backup`: the age of a stamp file that the backup job touches after
   each successful copy.
 
-Use the same sender with a separate private config:
+Use the same sender with a separate private config: copy
+`ops/postern/status-heartbeat.example.json`, set its `token` to the pilot secret
+(never the Office one), and replace `url` and `agents`:
 
 ```json
 {
   "url": "https://status.example.invalid/api/pilot/heartbeat",
-  "token": "REPLACE_WITH_A_SEPARATE_RANDOM_SECRET_AT_LEAST_32_CHARACTERS_LONG",
   "agents": {
     "pilot-machine": "systemd/REPLACE-pilot-vm.service",
     "pilot-guard": "systemd/REPLACE-pilot-guard.service",
