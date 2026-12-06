@@ -7,7 +7,8 @@ making progress. Only named states and timestamps are published; staff data,
 credentials, local paths, PIDs and raw logs stay private.
 
 Missing, invalidly configured or older-than-three-minute readings are **Unknown**.
-An optional secondary connection is visible but does not determine overall health.
+An optional secondary connection and optional [open pilot rows](#open-pilot-rows-optional)
+are visible but do not determine overall health.
 The heartbeat's API, proxy, watchdog and tunnel processes are all required. The
 backup check reflects activity export, not a complete recovery rehearsal. Seven
 days of observed changes are retained; gaps are not an uptime SLA.
@@ -222,7 +223,8 @@ rows:
 
 - `pilot-machine`: the unit that runs the pilot machine.
 - `pilot-guard`: the memory guard that stops the pilot before it can starve the
-  host.
+  host. Its `systemd/` target must be a long-running service: a oneshot unit
+  reads inactive between runs, so the row would show an outage.
 - `pilot-backup`: the age of a stamp file that the backup job touches after
   each successful copy.
 
