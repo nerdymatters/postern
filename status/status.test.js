@@ -239,6 +239,10 @@ test('the pilot heartbeat has its own secret and can write only pilot agents', a
   // Not configured, or sharing the Office secret: the pilot endpoint refuses everything.
   expect((await handle(beat('/api/pilot/heartbeat', pilot, PILOT_AGENTS), { DB, HEARTBEAT_TOKEN: office, PILOT_HEARTBEAT_TOKEN: pilot })).status).toBe(401)
   expect((await handle(beat('/api/pilot/heartbeat', office, PILOT_AGENTS), { ...env, PILOT_HEARTBEAT_TOKEN: office })).status).toBe(401)
+  // Value: protects=a configured pilot with no PILOT_HEARTBEAT_TOKEN accepts no heartbeat; fails_when=a missing pilot secret falls back
+  //   to an empty or Office secret; why_new=other rows set both secrets; seam=none; no_claim=Cloudflare secret binding (plain env object)
+  expect((await handle(beat('/api/pilot/heartbeat', 'undefined', PILOT_AGENTS), { DB, ...PILOT, HEARTBEAT_TOKEN: office })).status).toBe(401)
+  expect((await handle(beat('/api/pilot/heartbeat', office, PILOT_AGENTS), { DB, ...PILOT, HEARTBEAT_TOKEN: office })).status).toBe(401)
   expect((await handle(beat('/api/pilot/heartbeat', pilot, PILOT_AGENTS), env)).status).toBe(200)
   const rows = (await DB.prepare('SELECT id FROM checks ORDER BY id').all()).results.map(r => r.id)
   expect(rows).toEqual(['pilot-backup', 'pilot-guard', 'pilot-machine'])
