@@ -223,6 +223,14 @@ test('scheduled checks probe pilot targets only when the pilot is configured', a
   const office = await (await handle(new Request('https://status.example/api/status'), { DB })).json()
   expect(office.services.some(s => s.pilot)).toBe(false)
   expect(office.changes.some(c => c.service.startsWith('pilot-'))).toBe(false)
+  // Value: protects=hidden pilot changes never crowd Office changes out of the 30-row list; fails_when=the list is cut before hidden
+  //   services are dropped; why_new=the check above has no Office change to lose; seam=none; no_claim=D1 query plans (bun:sqlite stand-in)
+  const left = database(), change = (service, state, at) =>
+    left.prepare('INSERT INTO changes(service, state, changed_at) VALUES (?, ?, ?)').bind(service, state, at).run()
+  await change('api', 'outage', Date.now() - 60_000)
+  for (let i = 0; i < 30; i++) await change('pilot-website', i % 2 ? 'outage' : 'operational', Date.now() - i * 1000)
+  const crowded = await (await handle(new Request('https://status.example/api/status'), { DB: left })).json()
+  expect(crowded.changes.map(c => c.service)).toEqual(['api'])
 })
 
 test('the pilot heartbeat has its own secret and can write only pilot agents', async () => {

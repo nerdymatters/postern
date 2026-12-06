@@ -96,9 +96,12 @@ export async function handle(request, env) {
   if (request.method === 'GET' && path === '/api/status') {
     try {
       const { results } = await env.DB.prepare('SELECT id, state, checked_at FROM checks').all()
-      const { results: changes } = await env.DB.prepare('SELECT service, state, changed_at FROM changes ORDER BY changed_at DESC LIMIT 30').all()
       const status = publicStatus(results, Date.now(), pilotEnabled(env))
-      return json({ ...status, changes: changes.filter(c => status.services.some(s => s.id === c.service)) })
+      // Only listed services, filtered before the limit, so hidden rows never push listed changes out.
+      const ids = status.services.map(s => s.id)
+      const { results: changes } = await env.DB.prepare(`SELECT service, state, changed_at FROM changes
+        WHERE service IN (${ids.map(() => '?').join(', ')}) ORDER BY changed_at DESC LIMIT 30`).bind(...ids).all()
+      return json({ ...status, changes })
     } catch { return json({ ...publicStatus([], Date.now(), pilotEnabled(env)), changes: [] }, 503) }
   }
   const pilotBeat = path === '/api/pilot/heartbeat'
