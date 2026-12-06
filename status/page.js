@@ -12,7 +12,7 @@ export const page = website => `<!doctype html>
 <body><main>
 <header><h1>Postern <span>Service status</span></h1>${website ? `<a href="${attribute(website)}">Open Postern ↗</a>` : ''}</header>
 <section class="summary" aria-live="polite"><div class="eyebrow">Current availability</div><h2 id="summary">Waiting for a status update</h2><p class="muted" id="updated">No current readings yet.</p><button id="refresh" type="button">Refresh status</button></section>
-<div class="notice">Missing or unconfigured measurements remain unknown. An optional secondary connection is shown separately and does not determine overall availability.</div>
+<div class="notice">Missing or unconfigured measurements remain unknown. An optional secondary connection and the open pilot, when listed, are shown separately and do not determine overall availability.</div>
 <noscript>Enable JavaScript to see current readings. No service health can be confirmed on this page until readings load.</noscript>
 <div id="services"></div>
 <section class="group"><h3>Recent changes</h3><p class="muted">Observed changes from the last seven days. Gaps in monitoring are shown as unknown in the current readings.</p><ul class="changes" id="changes"></ul></section>

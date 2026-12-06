@@ -1,7 +1,8 @@
 import { page } from './page.js'
 import { client } from './client.js'
-import { SERVICES, HEALTH, healthChecks, publicStatus, parseHeartbeat, saveChecks } from './model.js'
-import { targets } from './config.js'
+import { SERVICES, HEALTH, AGENTS, PILOT_AGENTS, healthChecks, nativeHealth, publicStatus, parseHeartbeat, saveChecks } from './model.js'
+import { pilotEnabled, targets } from './config.js'
+const WEBSITES = new Set(['website', 'pilot-website'])
 const HEADERS = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
@@ -45,8 +46,8 @@ export async function probe(id, url, now, fetcher = fetch) {
     const response = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(10_000),
       headers: { 'Cache-Control': 'no-cache', 'User-Agent': 'PosternStatus/1.0' } })
     if (response.status !== 200) { await response.body?.cancel(); throw new Error('HTTP failure') }
-    const text = await limitedText(response, id === 'website' ? 100_000 : 4096)
-    if (id === 'website') {
+    const text = await limitedText(response, WEBSITES.has(id) ? 100_000 : 4096)
+    if (WEBSITES.has(id)) {
       if (!text.includes('<div id="root">') || !text.includes('/assets/')) throw new Error('Not the app')
       const script = text.match(/<script\b[^>]*\btype=["']module["'][^>]*\bsrc=["']([^"']+)["'][^>]*>/i)
       if (!script) throw new Error('Missing entry module')
@@ -63,6 +64,7 @@ export async function probe(id, url, now, fetcher = fetch) {
       if (!code.trim() || /^\s*</.test(code)) throw new Error('Invalid entry module')
       return [{ id, state: 'operational', checked_at: now }]
     }
+    if (id === 'pilot-accounts' || id === 'pilot-api') return nativeHealth(id, JSON.parse(text), now)
     const checks = healthChecks(JSON.parse(text), now)
     return id === 'api' ? checks : [{ id, state: checks.every(c => c.state === 'operational') ? 'operational' : 'degraded', checked_at: now }]
   } catch {
@@ -95,14 +97,19 @@ export async function handle(request, env) {
     try {
       const { results } = await env.DB.prepare('SELECT id, state, checked_at FROM checks').all()
       const { results: changes } = await env.DB.prepare('SELECT service, state, changed_at FROM changes ORDER BY changed_at DESC LIMIT 30').all()
-      return json({ ...publicStatus(results, Date.now()), changes: changes.filter(c => SERVICES.some(s => s.id === c.service)) })
-    } catch { return json({ ...publicStatus([], Date.now()), changes: [] }, 503) }
+      const status = publicStatus(results, Date.now(), pilotEnabled(env))
+      return json({ ...status, changes: changes.filter(c => status.services.some(s => s.id === c.service)) })
+    } catch { return json({ ...publicStatus([], Date.now(), pilotEnabled(env)), changes: [] }, 503) }
   }
-  if (request.method === 'POST' && path === '/api/heartbeat') {
-    if (!await authorized(request, env.HEARTBEAT_TOKEN)) return json({ error: 'Unauthorized' }, 401)
+  const pilotBeat = path === '/api/pilot/heartbeat'
+  if (request.method === 'POST' && (path === '/api/heartbeat' || pilotBeat)) {
+    // The pilot has its own secret and its own rows: neither secret can write the other's agents.
+    const secret = pilotBeat ? (pilotEnabled(env) && env.PILOT_HEARTBEAT_TOKEN !== env.HEARTBEAT_TOKEN ? env.PILOT_HEARTBEAT_TOKEN : null)
+      : env.HEARTBEAT_TOKEN
+    if (!await authorized(request, secret)) return json({ error: 'Unauthorized' }, 401)
     if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'JSON required' }, 415)
     let checks
-    try { checks = parseHeartbeat(JSON.parse(await limitedText(request, 2048)), Date.now()) }
+    try { checks = parseHeartbeat(JSON.parse(await limitedText(request, 2048)), Date.now(), pilotBeat ? PILOT_AGENTS : AGENTS) }
     catch { return json({ error: 'Invalid heartbeat' }, 400) }
     try { await saveChecks(env.DB, checks); return json({ accepted: true }) }
     catch { return json({ error: 'Storage unavailable' }, 503) }

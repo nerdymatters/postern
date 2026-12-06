@@ -201,6 +201,50 @@ cannot update that copy. To stop sends, disable and stop only this timer and
 stop its oneshot service if one is running. Keep its previous script and private
 config for rollback. The Worker expires old readings to Unknown as before.
 
+## Open pilot rows (optional)
+
+A separate open pilot, such as public sign-up served from its own machine, can be
+listed below the Office rows. Its rows appear only when `vars.PILOT_WEBSITE_URL`
+is set. They never determine overall availability: like the secondary
+connection, a pilot outage is visible without marking the Office services down.
+Remove the setting when the pilot ends and its rows disappear.
+
+| Setting | Meaning |
+| --- | --- |
+| `vars.PILOT_WEBSITE_URL` | The pilot's public web app URL. Checked like the Office website (HTML plus its entry bundle). |
+| `vars.PILOT_ACCOUNTS_HEALTH_URL` | The pilot sign-in service's public `/health` URL. Green only for `{"status":"ok"}`. |
+| `vars.PILOT_API_HEALTH_URL` | The pilot content service's public `/health/native` URL. Green only for `{"ready":true}`. |
+| Worker secret `PILOT_HEARTBEAT_TOKEN` | A separate random secret, at least 32 characters. It must differ from `HEARTBEAT_TOKEN`, or pilot heartbeats are refused. |
+
+The pilot machine sends its own heartbeat to `/api/pilot/heartbeat` with that
+token. It reports exactly three IDs, and neither token can write the other's
+rows:
+
+- `pilot-machine`: the unit that runs the pilot machine.
+- `pilot-guard`: the memory guard that stops the pilot before it can starve the
+  host.
+- `pilot-backup`: the age of a stamp file that the backup job touches after
+  each successful copy.
+
+Use the same sender with a separate private config:
+
+```json
+{
+  "url": "https://status.example.invalid/api/pilot/heartbeat",
+  "token": "REPLACE_WITH_A_SEPARATE_RANDOM_SECRET_AT_LEAST_32_CHARACTERS_LONG",
+  "agents": {
+    "pilot-machine": "systemd/REPLACE-pilot-vm.service",
+    "pilot-guard": "systemd/REPLACE-pilot-guard.service",
+    "pilot-backup": "fresh/1500m/var/lib/REPLACE/backup.stamp"
+  }
+}
+```
+
+`fresh/<minutes>m/<absolute path>` is operational while the file changed within
+that many minutes and an outage once it is older. A missing or unreadable file,
+or one dated in the future, is unknown. The path never leaves the host. Install
+it as a second timer beside any Office sender, with its own unit name.
+
 ## Operation and rollback
 
 Changing a connection means updating the web app's private `VITE_POSTERN_API`,

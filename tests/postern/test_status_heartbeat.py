@@ -183,3 +183,41 @@ def test_linux_heartbeat_cannot_add_or_omit_state_ids(tmp_path):
                    {**heartbeat.AGENTS, 'extra': 'systemd/extra.service'}):
         with pytest.raises(ValueError, match='^Invalid agent targets$'):
             heartbeat.load_settings(settings_file(tmp_path, agents=agents), sending=False)
+
+
+def test_open_pilot_sender_uses_only_the_pilot_ids_and_a_backup_stamp_age(tmp_path, monkeypatch, capsys):
+    stamp = tmp_path / 'backup.stamp'
+    stamp.write_text('')
+    agents = {'pilot-machine': 'systemd/org.example.pilot-vm.service', 'pilot-guard': 'systemd/org.example.pilot-guard.service',
+              'pilot-backup': f'fresh/1500m{stamp}'}
+    path = settings_file(tmp_path, agents=agents, url='https://status.example.invalid/api/pilot/heartbeat')
+    monkeypatch.setattr(heartbeat, 'systemd_state', lambda target, runner=None: 'operational')
+    assert heartbeat.main(['--config', str(path), '--check']) == 0
+    body = json.loads(capsys.readouterr().out)
+    assert body['agents'] == {'pilot-machine': 'operational', 'pilot-guard': 'operational', 'pilot-backup': 'operational'}
+    assert str(tmp_path) not in json.dumps(body)
+    # The pilot and Office sets never mix.
+    for mixed in ({**agents, 'tunnel': 'systemd/tunnel.service'}, {**heartbeat.AGENTS, 'pilot-backup': f'fresh/5m{stamp}'},
+                  {k: v for k, v in agents.items() if k != 'pilot-guard'}):
+        with pytest.raises(ValueError, match='^Invalid agent targets$'):
+            heartbeat.load_settings(settings_file(tmp_path, agents=mixed), sending=False)
+
+
+def test_backup_stamp_age_is_operational_old_outage_and_missing_or_future_unknown(tmp_path):
+    stamp = tmp_path / 'backup.stamp'
+    stamp.write_text('')
+    os.utime(stamp, (1_000_000, 1_000_000))
+    target = f'fresh/60m{stamp}'
+    assert heartbeat.process_state(target, now=lambda: 1_000_000 + 3600) == 'operational'
+    assert heartbeat.process_state(target, now=lambda: 1_000_000 + 3601) == 'outage'
+    assert heartbeat.process_state(target, now=lambda: 1_000_000 - 60) == 'unknown'
+    assert heartbeat.process_state(f'fresh/60m{tmp_path}/missing', now=lambda: 1_000_000) == 'unknown'
+
+
+@pytest.mark.parametrize('target', ['fresh/0m/var/stamp', 'fresh/60/var/stamp', 'fresh/60mrelative', 'fresh/60m/var/../etc/passwd',
+                                   'fresh/60m/var//stamp', 'fresh/60m/var/stamp\n', 'fresh/60m/var/st amp', 'fresh/999999m/var/stamp'])
+def test_backup_stamp_targets_cannot_escape_the_allowlist(tmp_path, target):
+    agents = {'pilot-machine': 'systemd/vm.service', 'pilot-guard': 'systemd/guard.service', 'pilot-backup': target}
+    with pytest.raises(ValueError, match='^Invalid agent targets$'):
+        heartbeat.load_settings(settings_file(tmp_path, agents=agents), sending=False)
+    assert heartbeat.process_state(target, now=lambda: pytest.fail('invalid target was read')) == 'unknown'
