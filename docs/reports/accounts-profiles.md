@@ -89,8 +89,9 @@ pilot.
 
 ## Remaining before broader registration
 
-- Resolve and verify the auth-relevant findings in the
-  [security follow-up](https://github.com/nerdymatters/postern/issues/1) (M0-02).
+- Done on Nov 1, 2026: the auth-relevant findings in the
+  [security follow-up](https://github.com/nerdymatters/postern/issues/1) were
+  resolved and verified, and the issue records the rest (M0-02).
 - The owner-approved [Terms version 2026-10-29](../terms/2026-10-29.md), effective
   October 29, 2026, were published and verified in v0.18.0; see the
   [publication evidence](launch-readiness.md#publication-round). Activate its version and hash, keeping
