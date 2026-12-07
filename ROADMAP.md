@@ -398,14 +398,18 @@ outputs guide implementation in this repository. This track runs alongside M1.
   with the Oct 28 pilot evidence and Oct 29 local verification. The additive
   Terms migration preserved a legacy account/session in disposable local D1
   without inferring acceptance; no live restore was performed.
-- [ ] **M0-02** Review the [security follow-up](https://github.com/nerdymatters/postern/issues/1),
+- [x] **M0-02** Review the [security follow-up](https://github.com/nerdymatters/postern/issues/1),
   resolve and verify auth-relevant findings before opening registration, and
   record the disposition of remaining findings in that issue.
   Dependency and CI source remediation shipped in v0.18.0
   ([PR #8](https://github.com/nerdymatters/postern/pull/8)); the
   [launch-readiness report](docs/reports/launch-readiness.md) records checks.
-  Issue disposition and resource/status runtime version/behavior verification
-  remain before opening registration.
+  The issue closed on Nov 1, 2026 with v0.19.1. Its resolution records the
+  installed versions and behavior verified on the production host, fresh scans
+  with no affected versions, and the disposition of what remains: the status
+  Worker findings were build tooling outside its deployed bundle, and the
+  assessment stays bounded as stated there. The pilot lock on `main` still
+  pins those fixed versions (checked Dec 7, 2026).
 - [x] **M0-03** Define account-service hosting, data storage, Google OAuth
   configuration, backups and operating ownership. Keep managed account secrets
   and private resource data outside the public repository.
