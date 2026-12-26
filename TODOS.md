@@ -1,8 +1,45 @@
 # TODOS
 
-This file tracks maintenance and deferred fixes. The [master-plan checklist](ROADMAP.md)
+This file tracks maintenance, deferred fixes and a few product tasks that need more
+detail than the roadmap gives. The [master-plan checklist](ROADMAP.md)
 tracks launch preparation, accounts and profiles, private spaces, agent access, the
 Rust folder client, screen sharing and computing resources.
+
+## Product
+
+### Make inviting someone to a Postern one link
+
+**What:** The goal: a Postern's owner chooses **Invite**, shares one link and can also show a
+QR code if supported. The guest signs in with Google, gets an account if eligible,
+accepts any outstanding Terms, reviews the Postern and the Member role, and
+chooses **Join**. Nothing is copied back to the owner. Build it in two stages:
+
+1. **Invite by email address or @handle.** The guest finds the invitation on
+   **My Posterns** with a **Join** button. The package does not have this yet.
+2. **Invite by link**, which also works for someone who has no account yet. Stage 1
+   cannot do that: an invitation to an unknown address is not kept for a later
+   sign-up.
+
+**Why:** In the package's current flow, the guest and the Postern's owner pass two
+long codes back and forth, and the guest then still has to paste a code, review the
+invitation and choose Join. That is too hard for most people. The model for the
+opening step is
+[TailRemote](https://github.com/LewisOrton/tailremote), where a viewer opens a link
+or scans a QR code. Its link opens a computer's screen; it is not an invitation, so
+the account, Terms and Join steps here are Postern's own.
+
+**Context:** A link can be forwarded, and the present contract binds each invitation
+to one account on purpose ([onboarding](docs/runbooks/space-onboarding.md)). Links
+are not built in this package yet. As planned, a link will grant only the Member
+role and only after **Join**. It will last seven days by default and admit one
+person. The Postern's owner will be able to raise the limit to ten, cancel the
+link and see who joined. Having an account alone will grant no membership.
+Keep the code flow for older installations. Add a test that walks the whole
+path as two new people, so that later changes cannot break it.
+
+**Effort:** M
+**Priority:** P1, before the first group using private-space invitations
+**Depends on:** Account admission and capacity for new guests, current Terms for all
 
 ## Infrastructure
 

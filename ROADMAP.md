@@ -514,6 +514,15 @@ with chosen audiences.
   add scoped group management, explicit sharing, effective-access inspection
   and audited stale-grant cleanup in bounded batches. Hosted
   rollout remains; this task is not complete.
+  **Inviting someone is still too hard (owner, Dec 25, 2026).** In the
+  package's flow the guest sends an invitation address to the Postern's owner,
+  who sends a code back. The guest pastes it, reviews the invitation and
+  chooses Join. We want one link for each invitation. The guest would sign in,
+  get an account if eligible and there is room for another account, accept any
+  outstanding Terms, review the Postern and Member role, then choose Join. The
+  link would grant no membership before Join. This is a priority before the
+  first group that needs private-space invitations. See
+  [TODOS.md](TODOS.md#make-inviting-someone-to-a-postern-one-link).
 - [ ] **M2-03** Adapt existing documents, videos and training to the resource
   catalog. Preserve existing links and historical attribution; handle legacy
   identity conflicts explicitly during migration.
@@ -613,9 +622,30 @@ that revocation cannot recall copies already downloaded.
 
 **Outcome:** a space can contain a host-approved live screen session.
 
-- [ ] **M5-01** Evaluate a pinned [p2p.kiwi](https://github.com/dont-be-evil-company/p2p.kiwi)
-  release, integration interfaces, license notices and security assumptions.
-  Prototype before committing to embedding, forking or a delivery estimate.
+- [ ] **M5-01** Evaluate [TailRemote](https://github.com/LewisOrton/tailremote)
+  first (owner's preference, Dec 25, 2026), with
+  [p2p.kiwi](https://github.com/dont-be-evil-company/p2p.kiwi) as the
+  comparison: a pinned release of each, integration interfaces, license notices
+  and security assumptions. Prototype before committing to embedding, forking or
+  a delivery estimate.
+  Start with a trial of the latest TailRemote release (v2.5.0 on Dec 25, 2026)
+  on two devices the operator controls, using sample content, and record the
+  exact version tested. The trial has yet to run. Check the following before
+  considering an integration.
+  - **License.** Review the project's AGPL-3.0 terms against the proposed
+    distribution model before embedding or copying code.
+  - **Who can connect.** The viewer needs only a browser, but the README says the
+    viewing device must be on the host's Tailscale network, or on the same local
+    network or VPN. Can an outside guest be admitted without joining the
+    operator's private network? Check direct and relayed paths, encryption and
+    what happens after the browser reconnects.
+  - **Host approval and view-only access.** TailRemote is a remote desktop. Its
+    [security policy](https://github.com/LewisOrton/tailremote/blob/main/SECURITY.md)
+    says it intentionally has no per-session approval prompt in Tailscale mode,
+    and we found no documented view-only mode. Find out whether Postern could add
+    host approval, block remote control, stop sharing and remove one viewer.
+    Measure how quickly revocation takes effect. Decide whether sessions
+    must also expire automatically.
 - [ ] **M5-02** Prove Postern-authorized admission, participant identity binding,
   removal of a connected participant, host stop and relay/network failure
   handling. A private invite-link page alone does not satisfy this task.
