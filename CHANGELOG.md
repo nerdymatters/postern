@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.1 — Admin content workflows (2026-12-29)
+
+- Admin opens on a searchable post list. Categories, people and access, and service health each have a dedicated section.
+- Administrators can start a new revision from a published post and preview prepared draft videos with the authenticated, watermarked player.
+
 ## 0.32.0 — Show an optional open pilot on the status page (2026-12-06)
 
 ### Added

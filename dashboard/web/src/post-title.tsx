@@ -30,7 +30,7 @@ export function PostTitle({ post, onChanged }: { post: Post; onChanged: () => Pr
 
   return <div className="space-y-3 pb-3">
     <div className="flex items-start justify-between gap-3">
-      <h2 className="min-w-0 break-words text-base font-semibold text-neutral-900 dark:text-neutral-100">{post.title}</h2>
+      <h2 id="admin-post-title" tabIndex={-1} className="min-w-0 scroll-mt-4 text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">{post.title}</h2>
       {!editing ? <Button variant="secondary" disabled={busy || pending} onClick={() => { setTitle(post.title); setEditing(true); setError(''); setNotice('') }}><IconRename className="size-5" />Rename title</Button> : null}
     </div>
     <div className="flex flex-wrap items-center gap-2"><PostStatus status={post.status} />{post.error && !post.title_sync_pending ? <p className="text-sm text-amber-900 dark:text-amber-200">{post.error}</p> : null}</div>

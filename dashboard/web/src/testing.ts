@@ -166,8 +166,8 @@ export function installApi(state: World) {
     if (url.endsWith('.jpg')) return new Response(new TextEncoder().encode('jpeg-bytes'), { headers: { 'Content-Type': 'image/jpeg' } })
     if (url.endsWith('/api/admin/posts') && method === 'GET') return json({ posts: state.posts })
     if (url.endsWith('/api/admin/posts')) {
-      const body = JSON.parse(init?.body as string ?? '{}') as { title: string }
-      const created = draft(`p${state.posts.length + 1}`, body.title)
+      const body = JSON.parse(init?.body as string ?? '{}') as Pick<Post, 'title' | 'body' | 'category'>
+      const created = { ...draft(`p${state.posts.length + 1}`, body.title), ...body, items: [] }
       state.posts = [created, ...state.posts]
       return json(created)
     }

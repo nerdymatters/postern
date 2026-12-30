@@ -29,8 +29,7 @@ export function Categories({ posts, onChanged }: { posts: Post[]; onChanged: () 
   }
 
   return <Panel>
-    <details>
-      <summary className="cursor-pointer rounded-md py-2 text-base font-semibold text-neutral-900 outline-offset-4 focus-visible:outline-2 dark:text-neutral-100"><h2 className="inline">Categories ({groups.length})</h2></summary>
+      <h2 className="text-2xl font-semibold tracking-tight">Categories ({groups.length})</h2>
       <div className="mt-4 space-y-4">
         <p className="text-sm text-neutral-600 dark:text-neutral-300">Rename a category across all its posts, including drafts and archived posts. Content and reading progress are preserved.</p>
         {groups.length === 0 ? <p className="text-sm text-neutral-500 dark:text-neutral-400">Categories appear after you create a post.</p> : null}
@@ -60,6 +59,5 @@ export function Categories({ posts, onChanged }: { posts: Post[]; onChanged: () 
         {error && !groups.some(group => group.name === editing) ? <Message text={error} /> : null}
         {notice ? <p role="status" className="text-sm text-neutral-700 dark:text-neutral-300">{notice}</p> : null}
       </div>
-    </details>
   </Panel>
 }
