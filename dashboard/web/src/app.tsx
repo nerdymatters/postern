@@ -208,7 +208,7 @@ export function App({ expectedIdentity, onSessionLost, onAccountSignOut }: { exp
     <BrandingProvider value={branding}><div className="min-h-full pb-10">
       {config.preview ? <p className="bg-amber-50 dark:bg-amber-950 p-2 text-center text-xs text-amber-900 dark:text-amber-200">Selfie preview · Separate from staff training</p> : null}
       <header className="sticky top-0 z-10 border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-1 sm:py-2">
+        <div className={`mx-auto flex w-full items-center justify-between px-4 py-1 sm:py-2 ${route.name === 'admin' ? 'max-w-6xl sm:px-6' : 'max-w-2xl'}`}>
           <Link to="/"><Wordmark /></Link>
           <nav className="flex items-center gap-1 text-sm sm:gap-2">
             <ThemeToggle dark={dark} onToggle={toggle} />
@@ -236,7 +236,8 @@ export function App({ expectedIdentity, onSessionLost, onAccountSignOut }: { exp
             </main>
           )
       ) : null}
-      {route.name === 'admin' ? <AdminOnly session={session}><Admin selfieEnabled={config.selfie_enabled} onMetadataChanged={reload} /></AdminOnly> : null}
+      {route.name === 'admin' ? <AdminOnly session={session}><Admin selfieEnabled={config.selfie_enabled}
+        onEnrollForPreview={session.selfie?.required ? () => setRenewing(true) : undefined} onMetadataChanged={reload} /></AdminOnly> : null}
       {route.name === 'progress' ? <AdminOnly session={session}><TrainingDashboard /></AdminOnly> : null}
       {route.name === 'report' ? <AdminOnly session={session}><Report postId={route.id} onBack={() => navigate('/admin')} /></AdminOnly> : null}
       {route.name === 'denials' ? <AdminOnly session={session}><Denials onBack={() => navigate('/admin')} /></AdminOnly> : null}

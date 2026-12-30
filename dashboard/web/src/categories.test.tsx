@@ -19,8 +19,8 @@ test('rename updates the grouped category, preserves posts and refreshes the rea
   })
   const changed = vi.fn()
   render(<Admin onMetadataChanged={changed} />)
-  fireEvent.click(await screen.findByText('Categories (1)'))
-  fireEvent.click(screen.getByRole('button', { name: 'Rename Module 1' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Categories' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Rename Module 1' }))
   expect(screen.getByText(/This updates all 2 posts/)).toBeTruthy()
   fireEvent.change(screen.getByRole('textbox', { name: 'New category name' }), { target: { value: '  Orientation  ' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save category name' }))
@@ -35,7 +35,6 @@ test('cancel and blank names send nothing; a conflicting name can be corrected',
   const renamed = vi.spyOn(api, 'renameCategory').mockRejectedValueOnce(new ApiError(409, 'category_exists', 'That category already exists. Choose a different name.')).mockResolvedValue({ name: 'Welcome', updated: 1 })
   const changed = vi.fn().mockResolvedValue(undefined)
   render(<Categories posts={[{ ...draft('p1', 'Document'), category: '' }]} onChanged={changed} />)
-  fireEvent.click(screen.getByText(/^Categories \(/))
   fireEvent.click(screen.getByRole('button', { name: 'Rename General' }))
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(renamed).not.toHaveBeenCalled()
@@ -53,7 +52,6 @@ test('cancel and blank names send nothing; a conflicting name can be corrected',
 
 test('pending catalog changes are visible and prevent another rename', () => {
   render(<Categories posts={[{ ...draft('p1', 'Document'), category: 'Policies', category_sync_pending: true }]} onChanged={async () => {}} />)
-  fireEvent.click(screen.getByText(/^Categories \(/))
   expect(screen.getByRole('button', { name: 'Rename Policies' })).toHaveProperty('disabled', true)
   screen.getByText(/Saving category changes/)
 })
@@ -63,7 +61,6 @@ test('slow category saves prevent duplicate submissions and survive leaving the 
   const renamed = vi.spyOn(api, 'renameCategory').mockImplementation(() => new Promise(resolve => { finish = resolve }))
   const changed = vi.fn().mockResolvedValue(undefined)
   const panel = render(<Categories posts={[draft('p1', 'Document')]} onChanged={changed} />)
-  fireEvent.click(screen.getByText(/^Categories \(/))
   fireEvent.click(screen.getByRole('button', { name: 'Rename Policies' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'New category name' }), { target: { value: 'Welcome' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save category name' }))
@@ -79,7 +76,6 @@ test('slow category saves prevent duplicate submissions and survive leaving the 
 
 test('empty categories and delayed backups explain their state', () => {
   const panel = render(<Categories posts={[]} onChanged={async () => {}} />)
-  fireEvent.click(screen.getByText(/^Categories \(/))
   screen.getByText('Categories appear after you create a post.')
   expect(screen.queryByRole('button')).toBeNull()
   panel.rerender(<Categories posts={[{ ...draft('p1', 'Document'), category_sync_pending: true, error: 'Offline' }]} onChanged={async () => {}} />)
@@ -93,7 +89,7 @@ test.each(['category_sync_pending', 'title_sync_pending'] as const)('admin polls
   const scheduled = vi.spyOn(window, 'setInterval')
   const cleared = vi.spyOn(window, 'clearInterval')
   const panel = render(<Admin />)
-  fireEvent.click(await screen.findByText('Categories (1)'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Categories' }))
   await screen.findByRole('button', { name: 'Rename Policies' })
   await waitFor(() => expect(scheduled).toHaveBeenCalled())
   const timerIndex = scheduled.mock.calls.findIndex(call => call[1] === 3000)
@@ -110,7 +106,6 @@ test.each(['category_sync_pending', 'title_sync_pending'] as const)('admin polls
 
 test.each([{ title_sync_pending: true }, { status: 'publishing' as const }])('explains why another content operation blocks category renaming: %j', pending => {
   render(<Categories posts={[{ ...draft('p1', 'Document'), category: 'Policies', ...pending }]} onChanged={async () => {}} />)
-  fireEvent.click(screen.getByText(/^Categories \(/))
   expect(screen.getByRole('button', { name: 'Rename Policies' })).toHaveProperty('disabled', true)
   screen.getByText(/Waiting for content changes to finish/)
 })

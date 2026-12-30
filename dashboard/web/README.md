@@ -165,7 +165,7 @@ then shows an email box instead of the Google button, which is what the Playwrig
 | `src/selfie.tsx` | explicit selfie consent, camera capture/retake/save, storage acknowledgement and renewal |
 | `src/guide.tsx` | the next step ("Continue training" on the home card, or the ready quiz): first the SOP chapters not yet passed, from Chapter 1 (what is left, then the quiz; exempt roles every chapter, without quizzes), marked required; then an unlocked, unpassed required Final Exam; then material added to a chapter already passed; then the optional Modules. An item still being prepared is never a step to open: the card says "… is still being prepared. Check back soon." instead, and in a chapter it keeps the quiz closed. Also "How your training works" in English and Thai, expanded by default for every role and still collapsible, with larger text and a thicker border, and the client copy of the finished-item rule |
 | `src/grid.tsx` | the guide, chapter quiz badges, the "SOP chapters progress" bar (the chapters' items only, as the Modules are optional; "Overall progress" over every item when nothing is a chapter) and the contents; no duplicate preview cards or thumbnail fetches |
-| `src/contents.tsx` | module grouping (the SOP chapters by number, then the optional Modules and other categories by name; the order of the contents on the home card and in the reader, of the next step, and of the reader's Next button; Admin → Categories and Admin → Staff progress still list groups by name, as the admin data carries no chapter numbers) under "SOP chapters · each ends with a quiz" and "Modules · optional, no quiz" headings when both are present, attachment rows with individual progress, chapter quiz rows and locks (the next locked chapter names the quiz in the way, later ones the chapter before them), and equal-item page/playback coverage with explicit unknown history |
+| `src/contents.tsx` | module grouping (the SOP chapters by number, then the optional Modules and other categories by name; the order of the contents on the home card and in the reader, of the next step, and of the reader's Next button; Admin → Categories and Admin → People & access → Staff progress still list groups by name, as the admin data carries no chapter numbers) under "SOP chapters · each ends with a quiz" and "Modules · optional, no quiz" headings when both are present, attachment rows with individual progress, chapter quiz rows and locks (the next locked chapter names the quiz in the way, later ones the chapter before them), and equal-item page/playback coverage with explicit unknown history |
 | `src/quiz.tsx` | chapter quiz page (`/quiz/{chapter}`) and Final Exam (`/final-exam`), the unfinished-items checklist shown before a chapter is finished ("Check again" checks in place and says what it found), results and review (review first after a fail; every pass shows its answers, and as retakes after a pass ask the questions from that pass again, a new set of questions is promised only before a pass), quiz status badges, and the client copy of the chapter lock rule |
 | `src/reader.tsx` | attachment contents and deep links, a note on every chapter page, for staff, saying what is left before its quiz, the Next button after the final page loads or video ends (within a chapter or module the next document, or the chapter's next unfinished item, then its quiz; chapter to chapter and Module to Module, reading order: "Start" a chapter (saying, to staff, that it ends with a quiz) until it is begun or passed, then "Continue" it, or "Next: Module 2 (optional)" ("Next module: <title>" on a site without quizzes); leaving the last chapter or the last section, staff go to required work left in another chapter (its items or quiz) from `guide.tsx`, else on in reading order, and after the last section to anything optional still open, else the end of the content; exempt roles follow reading order, with a required Final Exam offered before optional material; Admins access their optional Final Exam from Contents; a site without quizzes follows reading order until the end of the last section, then offers anything still open; where all that is left is still being prepared, it says so in place of a button), a link to an item still being prepared says so instead of showing another item, and one that failed to prepare says an admin needs to upload it again, the locked-chapter screen (both halves of the rule, and a way back to the unfinished chapter), selected-item focus and contents scrolling when selection changes or Contents opens (only the sidebar scrolls on desktop; progress refreshes do not move focus), and stamped pages drawn into a canvas |
 | `src/video.tsx` | native MP4 player, personal overlay, fullscreen wrapper, continuous-playback interval reporting that re-sends unsaved intervals, watched time ("Watched m:ss of m:ss"; skipped parts do not count), a warning after a skipped part in place of the quiz, and English subtitle controls kept in sync with native CC |
@@ -209,6 +209,12 @@ saving video bytes or removing the overlay. Per-user encoded copies are deferred
 Admin MP4 uploads use `POST /api/admin/posts/{post_id}/videos` with a 2 GiB bound; the existing
 `/items` endpoint retains its 100 MiB request bound for documents/photos. Both use the same guarded
 prepare, Drive verification, and catalog-confirmation publication flow.
+
+## Working with posts in Admin
+
+**Content** opens the searchable post list. Filter by status, choose **Manage** to work on a post, or use **New post** to create a draft. **Categories** manages category names. **People & access** contains staff progress, enrollment photos when enabled, and denied sign-ins. **Service** shows storage, audit and backup status.
+
+To review a draft MP4, open its **Manage** view. Once the file shows **Video ready**, choose **Watch video**. On sites with selfie enrollment, an administrator who skipped enrollment can complete it from the preview. Playback uses the regular authenticated player and personal overlay. Closing the preview releases the player. The post stays in draft until an administrator chooses **Publish**.
 
 ## English subtitles
 
@@ -276,17 +282,13 @@ password-gated preview uses a separate API and synthetic catalog.
 
 ## Renaming categories
 
-In Admin, expand **Categories**, choose **Rename**, enter a name (1–200 characters), then
+In Admin, open **Categories**, choose **Rename**, enter a name (1–200 characters), then
 **Save category name**. The rename applies to all posts in the displayed category,
 including drafts and archived posts. Cancel leaves everything unchanged. Names
 already used by another category are rejected rather than merging groups. The
 contents grouping rules also apply here: case variants and `module1`/`Module 1`
 are one category; uncategorized posts appear under General. The 200-character limit
 also applies when creating a post and is checked after these naming rules are applied.
-
-Categories starts collapsed and shows the category count. The selected post's upload
-and preparation panel appears above it. Collapsing and reopening Categories keeps
-an unfinished rename in place while you remain on the Admin page.
 
 `POST /api/admin/categories/rename` accepts `{category, name}` and requires current
 admin authorization and both current entry agreements; no selfie is required. Local
@@ -302,7 +304,7 @@ if the initiating administrator later leaves.
 
 ## Renaming content titles
 
-In **Admin → Posts → Manage**, choose **Rename title**, enter a title (1–120
+In **Admin → Content → Manage**, choose **Rename title**, enter a title (1–120
 characters), then **Save title**. Drafts, published posts and archived posts can
 be renamed. This changes the post title shown in the reading room and reader;
 attachment filenames, shared links, categories and reading progress stay the same.
@@ -378,8 +380,10 @@ current catalog in the writer, so newly published material can only keep a quiz 
 Staff must answer at least 80% correctly (four of five) to pass. A chapter opens only after every
 earlier published chapter's quiz has been passed; the server enforces this on every content request
 with `423 chapter_locked`, including thumbnails and video. Archived chapters do not block later ones,
-so to replace a chapter's handout, publish the new post before archiving the old one; otherwise
-later chapters are open to everyone until the replacement is published.
+so keep the original handout published while preparing its replacement. Under **Content**, manage
+the published handout and choose **New revision**. The draft starts with the original title,
+caption and category. Update the title, upload the revised file, then publish and verify the new
+post. It has its own reader link and attachment activity. Choose **Manage previous post**, check which attachments it contains, then archive it.
 Passing is permanent: retaking a passed quiz never locks a chapter again. Admins, managers and
 C-suite (the Sheet's Role column) may skip chapter quizzes and can still take them; their results are
 recorded the same way.
@@ -494,7 +498,7 @@ It refuses before a pass
 `GET /api/admin/progress` adds each person's `certificate`; Staff progress shows its number and printed
 name, and can view and print it even when no content is currently published.
 
-For a printed-certificate check, search its number in **Admin → Staff progress**,
+For a printed-certificate check, search its number in **Admin → People & access → Staff progress**,
 choose **All locations** if there are several location tabs, and set **Progress status**
 to **All progress**. Open the matching person's **Details → Show name history**.
 The panel lists saved names and save times, newest first, with **Load older names**
@@ -548,7 +552,7 @@ posts. Expand the separate **Archived** section for retired content; a search wi
 archive matches opens it automatically and shows the matching count. Archiving keeps
 its existing immediate effect on reader access.
 
-Open **Admin → Staff progress** for the current staff list, including admins, against
+Open **Admin → People & access → Staff progress** for the current staff list, including admins, against
 currently published attachments. Search by name, email, current printed name or
 certificate number (case-insensitive) or filter by progress state. Select any column
 heading to sort by it, and again to reverse; **Sort by** offers the same orders, and is

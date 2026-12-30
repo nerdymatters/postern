@@ -22,7 +22,7 @@ def clip(tmp_path_factory):
     return path
 
 
-def published_video(client, clip):
+def prepared_draft_video(client, clip):
     admin = sign_in(client, ADMIN)
     post = create_post(client, admin)
     with clip.open('rb') as source:
@@ -36,6 +36,11 @@ def published_video(client, clip):
             break
         time.sleep(.05)
     assert state['derive_status'] == 'ready', state
+    return admin, post, item
+
+
+def published_video(client, clip):
+    admin, post, item = prepared_draft_video(client, clip)
     assert client.post(f"/api/admin/posts/{post['id']}/publish", headers=admin).status_code == 202
     for _ in range(100):
         state = client.get('/api/posts', headers=admin).json()['posts']
@@ -51,6 +56,18 @@ def playback(client, reader, item):
     result = client.post(f"/api/views/{view['id']}/video", headers=reader)
     assert result.status_code == 200, result.text
     return view, result.json()['path']
+
+
+def test_admin_can_play_prepared_draft_before_publication(client, clip):
+    admin, post, item = prepared_draft_video(client, clip)
+    reader = sign_in(client)
+    _, path = playback(client, admin, item)
+    assert client.get(path, headers={'Range': 'bytes=0-31'}).status_code == 206
+    assert client.get('/api/posts', headers=reader).json()['posts'] == []
+    response = client.post(f'/api/items/{item}/views', headers=reader, json={'attempt_id': str(uuid.uuid4())})
+    assert response.status_code == 403
+    draft, = client.get('/api/admin/posts', headers=admin).json()['posts']
+    assert (draft['id'], draft['status']) == (post['id'], 'draft')
 
 
 def test_video_is_private_seekable_and_revoked_after_logout(client, clip):
